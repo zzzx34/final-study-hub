@@ -7,6 +7,7 @@
 
   const SUBJECTS = window.HUB_SUBJECTS || [];
   const UIMAP = window.HUB_UI || {};
+  const FORMULA = window.HUB_FORMULA || {};
   const STORE_KEY = 'finalStudyHub.v1';
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
@@ -198,7 +199,82 @@
     $$('#unitTabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
     ['basic', 'visual', 'deep', 'memo', 'quiz'].forEach((t) => $('#tab-' + t).classList.toggle('hidden', t !== tab));
     $('#unitHead').classList.toggle('compact', tab !== 'basic');
+    if (cur) updateStageNav(cur.sub, cur.unit);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  /* ------------------- 학습 단계 이동 (탭 = 단계) -------------------
+     예전에는 하단 < 이전 / 다음 > 이 곧바로 앞뒤 소단원으로 넘어가
+     지금 보는 단계를 놓치기 쉬웠다. 이제 하단 버튼은 같은 소단원 안의
+     앞뒤 단계로 움직이고, 마지막 단계(실전 퀴즈)에서만 다음 소단원으로 간다. */
+  const TAB_NAME = { basic: '기초 개념', visual: '시각 도식', deep: '심화·함정', memo: '암기 카드', quiz: '실전 퀴즈' };
+  const TAB_SHORT = { basic: '기초', visual: '도식', deep: '심화', memo: '암기', quiz: '퀴즈' };
+  function stageListOf(u) {
+    const t = ['basic', 'visual', 'deep'];
+    if (memoOf(u)) t.push('memo');
+    t.push('quiz');
+    return t;
+  }
+  function updateStageNav(sub, u) {
+    if (!sub || !u) return;
+    const list = stageListOf(u);
+    const curTab = list.indexOf(route.tab) >= 0 ? route.tab : 'basic';
+    const ci = list.indexOf(curTab);
+
+    const strip = $('#stageStrip');
+    if (strip) {
+      strip.style.gridTemplateColumns = 'repeat(' + list.length + ', minmax(0, 1fr))';
+      strip.innerHTML = list.map((t, i) =>
+        `<button type="button" class="stg${t === curTab ? ' on' : (i < ci ? ' past' : '')}" data-stage="${t}" role="tab" aria-selected="${t === curTab}"><i>${i + 1}</i>${TAB_SHORT[t]}</button>`).join('');
+      $$('#stageStrip .stg').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.stage)));
+    }
+
+    const idx = sub.units.findIndex((x) => x.id === u.id);
+    const prevStage = list[ci - 1], nextStage = list[ci + 1];
+    const prevUnit = sub.units[idx - 1], nextUnit = sub.units[idx + 1];
+
+    const pb = $('#stagePrevBtn');
+    if (pb) {
+      pb.disabled = !prevStage;
+      pb.style.opacity = prevStage ? 1 : .4;
+      pb.textContent = prevStage ? '‹ ' + TAB_SHORT[prevStage] : '‹ 첫 단계';
+      pb.onclick = () => { if (prevStage) setTab(prevStage); };
+    }
+    const nb = $('#stageNextBtn');
+    if (nb) {
+      nb.disabled = false;
+      nb.style.opacity = 1;
+      nb.classList.add('btn-primary');
+      if (nextStage) {
+        nb.textContent = '다음: ' + TAB_SHORT[nextStage] + ' ›';
+        nb.onclick = () => setTab(nextStage);
+      } else if (nextUnit) {
+        nb.textContent = '다음 소단원 ›';
+        nb.onclick = () => goUnit(nextUnit.id, true, false);
+      } else {
+        nb.disabled = true;
+        nb.style.opacity = .4;
+        nb.textContent = '마지막 단원';
+        nb.onclick = null;
+      }
+    }
+    const hint = $('#stageHint');
+    if (hint) {
+      hint.textContent = nextStage
+        ? (ci + 1) + '/' + list.length + '단계 · 다음은 ' + TAB_NAME[nextStage]
+        : '마지막 단계 · 다음 버튼을 누르면 소단원이 바뀌어요';
+    }
+
+    const up = $('#unitPrevBtn'), un = $('#unitNextBtn'), pos = $('#unitPos');
+    if (pos) pos.textContent = (idx + 1) + ' / ' + sub.units.length;
+    if (up) {
+      up.disabled = !prevUnit;
+      up.onclick = () => { if (prevUnit) goUnit(prevUnit.id, true, true); };
+    }
+    if (un) {
+      un.disabled = !nextUnit;
+      un.onclick = () => { if (nextUnit) goUnit(nextUnit.id, true, true); };
+    }
   }
 
   /* ----------------------------- 홈 렌더 ----------------------------- */
@@ -315,6 +391,25 @@
   /* ----------------------------- 소단원 렌더 ----------------------------- */
   function uiOf(id) { return UIMAP[id] || null; }
 
+  /* 공식 · 식 · 암기 포인트 카드 (data/formulas.js)
+     계산식·화학식·비교 기준을 한 줄씩 끊어 읽게 하고, 바로 아래에
+     무슨 뜻인지와 시험 팁을 붙인다. */
+  function formulaBlock(u) {
+    const list = FORMULA[u.id];
+    if (!list || !list.length) return '';
+    const kindCls = { '계산': 'calc', '공식': 'eq', '비교': 'cmp', '암기': 'mem' };
+    const cards = list.map((x) => `
+      <article class="fx ${'fx-' + (kindCls[x.k] || 'mem')}">
+        <div class="fx-h"><span class="fx-k">${esc(x.k || '암기')}</span><span class="fx-t">${fmt(x.t || '')}</span></div>
+        <div class="fx-f">${fmt(x.f || '')}</div>
+        ${x.d ? `<div class="fx-d">${fmt(x.d)}</div>` : ''}
+        ${x.ex ? `<div class="fx-ex"><b>예</b> ${fmt(x.ex)}</div>` : ''}
+        ${x.p ? `<div class="fx-p">💡 ${fmt(x.p)}</div>` : ''}
+      </article>`).join('');
+    return `<div class="blk-head"><h3>공식 · 식 암기</h3><span>${list.length}개 · 시험에 그대로</span></div>
+      <div class="fx-list">${cards}</div>`;
+  }
+
   function sceneHTML(v) {
     if (!v || !window.HUB_SCENE) return '';
     const svg = window.HUB_SCENE.render(v);
@@ -339,7 +434,6 @@
   }
 
   function renderUnit(sub, u) {
-    const idx = sub.units.findIndex((x) => x.id === u.id);
     const ui = uiOf(u.id);
     const banner = ui && ui.banner && window.HUB_SCENE ? window.HUB_SCENE.render(ui.banner) : '';
     $('#unitHead').innerHTML = `
@@ -369,7 +463,7 @@
     const pts = ptLines.map((s, i) =>
       `<div class="pt"><span class="pt-n">${i + 1}</span><span>${esc(s)}</span></div>`).join('');
     const fullPts = (u.points || []).map((p) => `<li>${fmt(p)}</li>`).join('');
-    $('#tab-basic').innerHTML =
+    $('#tab-basic').innerHTML = formulaBlock(u) +
       `<div class="blk-head"><h3>핵심 용어</h3><span>탭하면 설명</span></div>
        <div class="key-grid">${keys}</div>
        <div class="blk-head"><h3>핵심 포인트</h3><span>${ptLines.length}줄 요약</span></div>
@@ -416,15 +510,10 @@
     ['basic', 'visual', 'deep', 'memo', 'quiz'].forEach((t) => $('#tab-' + t).classList.toggle('hidden', t !== (route.tab || 'basic')));
     $('#unitHead').classList.toggle('compact', (route.tab || 'basic') !== 'basic');
 
-    // 이전/다음
-    const prev = sub.units[idx - 1], next = sub.units[idx + 1];
-    $('#unitPrevBtn').disabled = !prev;
-    $('#unitPrevBtn').style.opacity = prev ? 1 : .45;
-    $('#unitNextBtn').disabled = !next;
-    $('#unitNextBtn').style.opacity = next ? 1 : .45;
-    $('#unitPrevBtn').onclick = () => prev && goUnit(prev.id, true, true);
-    $('#unitNextBtn').onclick = () => next && goUnit(next.id, true, true);
+    // 단계 이동 내비게이션 · 소단원 이동
+    updateStageNav(sub, u);
     const doneBtn = $('#unitDoneBtn');
+    doneBtn.classList.toggle('btn-ok', isDone(u.id));
     doneBtn.textContent = isDone(u.id) ? '✓ 완료 취소' : '학습 완료';
     doneBtn.onclick = () => {
       if (isDone(u.id)) { delete state.done[u.id]; toast('완료를 취소했어요'); }
@@ -983,9 +1072,9 @@
         <span class="fc-hint">${MEMO.flip ? '정답 · 탭하면 문제로 돌아갑니다' : '탭하면 정답이 보입니다'}</span>
       </button>
       <div class="row" style="gap:7px;margin-top:8px">
-        <button type="button" class="btn grow" data-fc="prev">← 이전</button>
+        <button type="button" class="btn grow" data-fc="prev">← 앞 카드</button>
         <button type="button" class="btn grow" data-fc="flip">뒤집기</button>
-        <button type="button" class="btn grow" data-fc="next">다음 →</button>
+        <button type="button" class="btn grow" data-fc="next">다음 카드 →</button>
       </div>
       <div class="row" style="gap:7px;margin-top:7px">
         <button type="button" class="btn btn-ok grow" data-fc="known">✅ 외웠음</button>

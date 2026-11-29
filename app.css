@@ -792,3 +792,86 @@ html[data-theme="mono"] .seg button.on span { background: #e4e4e7; color: #09090
 }
 .cloze-item.open .cz-b { color: var(--accent-text); background: var(--accent-soft); }
 html[data-theme="mono"] .cloze-item.open .cz-b { background: #e4e4e7; color: #09090b; }
+
+/* ==========================================================================
+   공식 · 식 암기 카드 (통합사회2 · 통합과학2)
+   한 줄 공식 배너를 이어받아, 계산식·화학식·비교 기준을 카드로 끊어 보여 준다.
+   ========================================================================== */
+.fx-list { display: grid; gap: 8px; }
+.fx {
+  border: 1px solid var(--border); border-left: 3px solid var(--accent);
+  border-radius: 14px; background: var(--card); box-shadow: var(--shadow);
+  padding: 10px 11px 10px 10px;
+}
+.fx.fx-calc { border-left-color: var(--warn); }
+.fx.fx-eq { border-left-color: var(--sci); }
+.fx.fx-cmp { border-left-color: var(--accent); }
+.fx.fx-mem { border-left-color: var(--ok); }
+.fx-h { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.fx-k {
+  flex: 0 0 auto; font-size: 9px; font-weight: 900; letter-spacing: -0.01em;
+  padding: 2px 6px; border-radius: 6px; color: var(--sub);
+  background: var(--tile); border: 1px solid var(--border);
+}
+.fx-t {
+  font-size: 11px; font-weight: 900; color: var(--muted); letter-spacing: -0.01em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.fx-f {
+  margin-top: 6px; font-size: 13px; font-weight: 900; line-height: 1.5;
+  letter-spacing: -0.02em; color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.fx-d { margin-top: 4px; font-size: 11px; line-height: 1.55; color: var(--sub); font-weight: 600; }
+.fx-ex { margin-top: 5px; font-size: 10.5px; line-height: 1.5; color: var(--muted); font-weight: 700; }
+.fx-ex b { color: var(--accent-text); font-weight: 900; margin-right: 2px; }
+.fx-p {
+  margin-top: 6px; font-size: 10.5px; line-height: 1.45; font-weight: 800;
+  color: var(--accent-text); background: var(--accent-soft);
+  border-radius: 8px; padding: 4px 7px;
+}
+html[data-theme="mono"] .fx-p { background: var(--tile); color: var(--text); }
+
+/* ==========================================================================
+   단계 이동 내비게이션 (기초 → 도식 → 심화 → 암기 → 퀴즈 → 다음 소단원)
+   ========================================================================== */
+.stages { display: grid; gap: 5px; margin-top: 12px; }
+.stg {
+  display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+  min-width: 0; padding: 6px 2px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--tile); color: var(--muted);
+  font-size: 10.5px; font-weight: 900; letter-spacing: -0.03em; line-height: 1.2;
+}
+.stg i { font-style: normal; font-size: 9px; font-weight: 900; opacity: .7; }
+.stg.past { color: var(--accent-text); background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 30%, var(--border)); }
+.stg.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.stg.on i { opacity: .85; }
+html[data-theme="mono"] .stg.on { background: #09090b; color: #fff; }
+.stage-hint { margin: 7px 0 6px; text-align: center; font-size: 10px; font-weight: 700; color: var(--muted); }
+.stage-nav { display: grid; grid-template-columns: 1fr 1.05fr 1.15fr; gap: 7px; }
+.stage-nav .btn {
+  padding: 11px 5px; font-size: 12px; font-weight: 900;
+  letter-spacing: -0.03em; white-space: nowrap; min-width: 0;
+}
+.stage-nav .btn[disabled] { cursor: default; }
+/* 학습 완료는 기본으로 테두리만, 완료된 상태에서만 채운다(다음 버튼이 주인공). */
+.stage-done { background: transparent; border-color: color-mix(in srgb, var(--ok) 45%, var(--border)); color: var(--ok); }
+.stage-done.btn-ok { background: var(--ok); border-color: var(--ok); color: #fff; }
+.unit-step { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; margin-top: 8px; }
+.ustep {
+  border: 1px dashed var(--border); background: transparent; color: var(--sub);
+  border-radius: 11px; padding: 8px 4px; font-size: 10.5px; font-weight: 900;
+  letter-spacing: -0.03em; line-height: 1.2;
+}
+.ustep:active { background: var(--tile); }
+.ustep[disabled] { opacity: .35; cursor: default; }
+.ustep-pos { font-size: 10px; font-weight: 900; color: var(--muted); font-variant-numeric: tabular-nums; }
+@media (max-width: 359px) {
+  .stage-nav .btn { font-size: 11px; padding: 10px 3px; letter-spacing: -0.05em; }
+  .stg { font-size: 10px; }
+  .ustep { font-size: 9.5px; }
+}
+@media (min-width: 640px) {
+  .fx-f { font-size: 14px; }
+  .stage-nav .btn { font-size: 13px; }
+}
