@@ -338,8 +338,8 @@
         <div class="tl-search"><input type="search" id="tlQuery" placeholder="사건·연도·키워드로 찾기" value="${esc(TL.q)}" autocomplete="off"></div>
         <div class="filters" id="tlEras">${eraChips}</div>
         <div class="tl-unitrow"><label for="tlUnit">단원</label><select id="tlUnit">${unitOpts}</select></div>
-        <div class="tl-legend"><span><i class="tl-dot maj"></i>주요</span><span><i class="tl-dot"></i>일반</span><span>카드를 누르면 사료 키워드·암기법</span></div>
       </div>
+      <div class="tlv-bar"><span>연도를 누르면 설명·사료 키워드·암기법이 열립니다</span><button type="button" class="tlv-all" data-tlall>전체 펼치기</button></div>
       <div id="tlList">${timelineList(list)}</div>${list.length ? '' : '<div class="empty">조건에 맞는 사건이 없어요. 필터를 풀어 보세요.</div>'}`;
 
     $$('#tlMode [data-tl-mode]').forEach((b) => b.addEventListener('click', () => { TL.mode = b.dataset.tlMode; renderHistoryTimeline(); }));
@@ -358,6 +358,7 @@
     }
   }
 
+  /* 세로 선 하나에 연도·사건명만 한 줄씩. 누르면 상세가 아코디언으로 열린다. */
   function timelineList(list) {
     let out = '', cur = '';
     list.forEach((e, i) => {
@@ -365,25 +366,29 @@
       if (y && y !== cur) {
         cur = y;
         const n = list.filter((x) => String(x.s).slice(0, 4) === y).length;
-        out += `<div class="tl-year"><b>${y}</b><span>${n}건</span></div>`;
+        out += `<div class="tlv-yr"><b>${y}</b><span>${n}건</span></div>`;
       }
       const hit = findUnit(e.u);
       const era = (window.HUB_TIMELINE.eras.filter((x) => x.id === e.era)[0] || {}).t || '';
-      out += `<article class="tl-ev${e.maj ? ' maj' : ''}">
-        <button type="button" class="tl-h" data-tlopen="${i}">
-          <span class="tl-d">${esc(e.d)}</span>
-          <span class="tl-t">${e.maj ? '<i class="tl-star">★</i>' : ''}${esc(e.t)}</span>
-          <span class="tl-c">›</span>
+      const md = String(e.s || '').slice(5).replace('-', '.');
+      out += `<div class="tlv-row${e.maj ? ' maj' : ''}" data-tlrow="${i}">
+        <button type="button" class="tlv-h" data-tlopen="${i}" aria-expanded="false">
+          <span class="tlv-date">${md === '00.00' ? esc(e.d) : md}</span>
+          <span class="tlv-dot"></span>
+          <span class="tlv-t">${e.maj ? '<i class="tlv-star">★</i>' : ''}${esc(e.t)}</span>
+          <span class="tlv-c">⌄</span>
         </button>
-        <div class="tl-p">${fmt(e.p || '')}</div>
-        <div class="tl-x">
-          <div class="tl-xrow"><em>사료 키워드</em><span>${fmt(e.k || '')}</span></div>
-          <div class="tl-xrow"><em>암기법</em><span>${fmt(e.m || '')}</span></div>
-          <div class="tl-xtags"><span class="pill">${esc(hit ? hit.unit.no : '')}</span><span class="pill">${esc(era)}</span></div>
+        <div class="tlv-panel">
+          <div class="tlv-inner">
+            <div class="tlv-p">${fmt(e.p || '')}</div>
+            <div class="tlv-xrow"><em>사료 키워드</em><span>${fmt(e.k || '')}</span></div>
+            <div class="tlv-xrow"><em>암기법</em><span>${fmt(e.m || '')}</span></div>
+            <div class="tlv-tags"><span class="pill">${esc(hit ? hit.unit.no : '')} ${esc(hit ? hit.unit.title : '')}</span><span class="pill">${esc(era)}</span><span class="pill">${esc(e.d)}</span></div>
+          </div>
         </div>
-      </article>`;
+      </div>`;
     });
-    return out;
+    return `<div class="tlv">${out}</div>`;
   }
 
   /* ----------------------------- 암기 공식 블록 ----------------------------- */
@@ -589,7 +594,7 @@
       return `<figure class="mp-fig${ex ? ' exam-fig' : ''}" data-mpfig="${esc(id)}">
         <div class="mp-head"><span class="mp-t">${esc(m.t)}</span><span class="mp-tag">${esc(m.tag || '지도')}</span></div>
         <div class="mp-canvas">${m.svg}</div>
-        ${keys ? `<div class="mp-keys">${keys}</div>` : ''}
+        ${ex ? '' : (keys ? `<div class="mp-keys">${keys}</div>` : '')}
         ${m.legend ? `<div class="mp-legend">${m.legend}</div>` : ''}
         ${m.note ? `<div class="mp-note">${fmt(m.note)}</div>` : ''}
         <button type="button" class="mp-btn" data-mpnames>지도에 이름 표시</button>
@@ -1203,13 +1208,27 @@
   /* ----------------------------- 모의고사 ----------------------------- */
   const MOCK = { no: 0, i: 0, answers: {}, done: false };
   const MOCK_SUBJECTS = [
-    { id: 'social', name: '통합사회2', emoji: '🌏', note: '지도·도표 킬러 문항 포함' },
-    { id: 'history', name: '한국사2', emoji: '🏛️', note: '사료·연표·시기 판별 포함' }
+    { id: 'social', name: '통합사회2', emoji: '🌏', note: '지도·도표·<보기> 조합형' },
+    { id: 'history', name: '한국사2', emoji: '🏛️', note: '사료·카드·시기 판별' },
+    { id: 'science', name: '통합과학2', emoji: '🧪', note: '실험 표·계산·순환도' }
   ];
   let MOCK_SID = 'social';
   function mockMeta(sid) { return MOCK_SUBJECTS.filter((x) => x.id === (sid || MOCK_SID))[0] || MOCK_SUBJECTS[0]; }
   function mockData(sid) { return (window.HUB_MOCK || {})[sid || MOCK_SID] || { rounds: [] }; }
   function mockRound(no) { return (mockData().rounds || []).find((r) => r.no === no); }
+  /* 실제 기출문항(PDF)을 읽고 정리한 출제 경향 카드 */
+  function gichulCard(sid) {
+    const G = (window.HUB_GICHUL || {})[sid];
+    if (!G) return '';
+    const types = (G.layout || []).slice(0, 4);
+    const traps = G.trap || [];
+    return `<div class="gch">
+      <div class="gch-h"><span class="gch-badge">기출 분석</span><b>${esc(G.pages)}</b></div>
+      <div class="gch-spec">${esc(G.spec)}</div>
+      <ul class="gch-list">${types.map((t) => `<li>${fmt(t)}</li>`).join('')}</ul>
+      ${traps.length ? `<details class="gch-more"><summary>선지 함정 패턴 ${traps.length}개 보기</summary><ul>${traps.map((t) => `<li>${fmt(t)}</li>`).join('')}</ul></details>` : ''}
+    </div>`;
+  }
   function mockBest(no) {
     const m = state.mock || {};
     return m[MOCK_SID + ':' + no] || (MOCK_SID === 'social' ? m[no] : null) || null;
@@ -1280,7 +1299,8 @@
           </div>
         </div>`;
       }).join('')}</div>
-      <div class="mock-tip">지도·도표 문항은 자료를 먼저 읽고, 소단원 번호로 시기를 좁히면 빨라집니다. 채점 뒤 <b>소단원별 결과</b>로 약한 단원을 확인하세요.</div>`;
+      <div class="mock-tip">시험지와 같은 형식입니다. 자료 박스 → &lt;보기&gt; → 선지 순서로 읽고, 답은 ①~⑤를 눌러 표시하세요. 채점 뒤 <b>소단원별 결과</b>로 약한 단원을 확인합니다.</div>
+      ${gichulCard(meta.id)}`;
     $$('#mockList [data-exopen]').forEach((b) => b.addEventListener('click', () => openExam(+b.dataset.exopen, true)));
     $$('#mockSubj [data-mocksid]').forEach((b) => b.addEventListener('click', () => { MOCK_SID = b.dataset.mocksid; goMock(MOCK_SID, false); }));
   }
@@ -1297,35 +1317,108 @@
     if (push) history.pushState({ v: 'exam', no }, '');
   }
 
+  /* ---------- 시험지형 모의고사: 자료 박스 · <보기> · ①~⑤ · OMR 답안 ---------- */
+  function examPts(r) { return (r.qs || []).reduce((a, q) => a + (q.pts || 0), 0); }
+  function matHTML(mat) {
+    if (!mat || !mat.length) return '';
+    return mat.map((b) => {
+      if (b.t === 'fig') return figHTML(b.f, true);
+      if (b.t === 'table') {
+        const head = (b.head || []).map((h) => `<th>${fmt(h)}</th>`).join('');
+        const rows = (b.rows || []).map((row) => `<tr>${row.map((c, ci) => `<td${ci === 0 ? ' class="td-h"' : ''}>${fmt(c)}</td>`).join('')}</tr>`).join('');
+        return `${b.cap ? `<div class="mt-cap">${fmt(b.cap)}</div>` : ''}<div class="mt mt-table"><table>${head ? `<thead><tr>${head}</tr></thead>` : ''}<tbody>${rows}</tbody></table>${b.src ? `<div class="mt-src">${fmt(b.src)}</div>` : ''}</div>`;
+      }
+      const tag = b.tag ? `<div class="mt-tag">${esc(b.tag)}</div>` : '';
+      const body = b.lines
+        ? b.lines.map((l) => `<div class="mt-l">${fmt(l)}</div>`).join('')
+        : `<div class="mt-l">${fmt(b.h || '')}</div>`;
+      const src = b.src ? `<div class="mt-src">${fmt(b.src)}</div>` : '';
+      return `${b.cap ? `<div class="mt-cap">${fmt(b.cap)}</div>` : ''}<div class="mt${b.quote ? ' mt-quote' : ''}">${tag}${body}${src}</div>`;
+    }).join('');
+  }
+  function boHTML(bo) {
+    if (!bo) return '';
+    return `<div class="pq-bo">
+      <div class="bo-h">${esc(bo.h || '<보기>')}</div>
+      ${bo.pre ? `<div class="bo-pre">${fmt(bo.pre)}</div>` : ''}
+      <div class="bo-i">${(bo.i || []).map((x) => `<div class="bo-l">${fmt(x)}</div>`).join('')}</div>
+    </div>`;
+  }
+  function pqHTML(q, i) {
+    const sel = MOCK.answers[i];
+    const opts = (q.opts || []).map((o, oi) =>
+      `<button type="button" class="pq-opt${sel === oi ? ' on' : ''}" data-expick="${i}:${oi}"><i>${'①②③④⑤'[oi] || '-'}</i><span>${fmt(o)}</span></button>`).join('');
+    const grp = q.grp ? `<div class="pq-grp">${q.grp.head ? `<div class="pg-head">${fmt(q.grp.head)}</div>` : ''}${matHTML(q.grp.mat)}</div>` : '';
+    return `<article class="pq" id="pq${i}">
+      ${grp}
+      <div class="pq-head"><span class="pq-no">${i + 1}.</span><span class="pq-stem">${fmt(q.q)}</span>${q.pts ? `<span class="pq-pts">[${q.pts}점]</span>` : ''}</div>
+      ${q.fig ? figHTML(q.fig, true) : ''}
+      ${matHTML(q.mat)}
+      ${boHTML(q.bo)}
+      <div class="pq-opts">${opts}</div>
+    </article>`;
+  }
+  function omrHTML(r) {
+    return `<div class="omr-grid">${r.qs.map((_, i) =>
+      `<button type="button" class="omr-c${MOCK.answers[i] !== undefined ? ' on' : ''}" data-expq="${i}"><b>${i + 1}</b><span>${MOCK.answers[i] !== undefined ? ('①②③④⑤'[MOCK.answers[i]] || '') : '·'}</span></button>`).join('')}</div>`;
+  }
   function renderExam() {
     const r = mockRound(MOCK.no);
     const box = $('#examBody');
     if (!r || !box) return;
     if (MOCK.done) return renderExamResult(r);
-    const q = r.qs[MOCK.i];
-    const sel = MOCK.answers[MOCK.i];
+    const meta = mockMeta();
     const answered = Object.keys(MOCK.answers).length;
-    const opts = (q.opts || []).map((o, oi) =>
-      `<button type="button" class="ex-opt${sel === oi ? ' on' : ''}" data-ex="${oi}"><span class="ex-o">${'①②③④⑤'[oi] || '-'}</span><span>${fmt(o)}</span></button>`).join('');
-    box.innerHTML = `<div class="ex-top">
-        <div class="ex-bar"><i style="width:${((MOCK.i + 1) / r.qs.length * 100).toFixed(1)}%"></i></div>
-        <div class="ex-meta"><span><b>${MOCK.i + 1}</b> / ${r.qs.length}</span><span>${answered}문항 답함</span><button type="button" class="ex-quit" data-exquit>그만두기</button></div>
+    const pts = examPts(r);
+    const units = [];
+    r.qs.forEach((q) => { const h = findUnit(q.u); if (h && units.indexOf(h.unit.no + ' ' + h.unit.title) < 0) units.push(h.unit.no + ' ' + h.unit.title); });
+    box.innerHTML = `<div class="paper">
+      <div class="pp-head">
+        <div class="pp-top"><span>2025학년도 2학기 2차 지필평가 예상 문제</span><span class="pp-round">${MOCK.no}회차</span></div>
+        <div class="pp-title">${esc(meta.name)}</div>
+        <div class="pp-sub">${esc(String(r.title || '').replace(/^\d+회차\s*·\s*/, ''))}</div>
+        <table class="pp-info">
+          <tbody>
+            <tr><th>문항</th><td>선택형 ${r.qs.length}문항</td><th>배점</th><td>${pts ? pts.toFixed(1) + '점' : '문항별 표시 없음'}</td></tr>
+            <tr><th>범위</th><td colspan="3">${esc(meta.name)} ${units.length >= 6 ? '전 단원' : units.join(' · ')}</td></tr>
+          </tbody>
+        </table>
+        <div class="pp-dir">※ 답안은 각 문항의 <b>①~⑤</b>를 눌러 표시합니다. 배점은 문항 끝 [ ] 안에 적혀 있습니다. 아래 <b>답안</b>을 눌러 문항으로 바로 이동할 수 있습니다.</div>
       </div>
-      <div class="ex-card">
-        <div class="ex-qh"><span class="ex-no">${MOCK.i + 1}</span><span class="q-lv lv-${q.lv || 'real'}">${LV[q.lv || 'real']}</span>${unitNoOf(q.u) ? `<span class="ex-unit">${esc(unitNoOf(q.u))}</span>` : ''}</div>
-        ${q.fig ? figHTML(q.fig, true) : ''}
-        <div class="ex-q">${fmt(q.q)}</div>
-        <div class="ex-opts">${opts}</div>
-      </div>
-      <div class="ex-nav">
-        <button type="button" class="btn" data-exmove="-1" ${MOCK.i === 0 ? 'disabled' : ''}>‹ 이전</button>
-        ${MOCK.i === r.qs.length - 1
-          ? '<button type="button" class="btn btn-primary grow" data-exgrade>채점하기</button>'
-          : '<button type="button" class="btn btn-primary grow" data-exmove="1">다음 ›</button>'}
-      </div>
-      <div class="ex-grid" aria-label="문항 이동">${r.qs.map((_, i) =>
-        `<button type="button" class="ex-g${MOCK.answers[i] !== undefined ? ' on' : ''}${i === MOCK.i ? ' cur' : ''}" data-exjump="${i}">${i + 1}</button>`).join('')}</div>`;
+      <div class="pp-body">${r.qs.map((q, i) => pqHTML(q, i)).join('')}</div>
+      <div class="pp-foot">— 끝 —</div>
+    </div>
+    <div class="pp-omr" id="ppOmr" hidden><div class="omr-h"><b>답안</b><span>${answered}/${r.qs.length}</span><button type="button" class="omr-x" data-exomr>닫기</button></div>${omrHTML(r)}</div>
+    <div class="pp-bar">
+      <button type="button" class="pp-omrbtn" data-exomr><b>답안</b><span id="ppCnt">${answered}/${r.qs.length}</span></button>
+      <div class="pp-prog"><i id="ppProg" style="width:${(answered / r.qs.length * 100).toFixed(1)}%"></i></div>
+      <button type="button" class="btn btn-primary pp-grade" data-exgrade>채점하기</button>
+    </div>`;
     window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+  function syncExamBar() {
+    const r = mockRound(MOCK.no);
+    if (!r) return;
+    const n = Object.keys(MOCK.answers).length;
+    const c = $('#ppCnt'); if (c) c.textContent = n + '/' + r.qs.length;
+    const p = $('#ppProg'); if (p) p.style.width = (n / r.qs.length * 100).toFixed(1) + '%';
+    const grid = $('#ppOmr');
+    if (grid) { grid.querySelector('.omr-h span').textContent = n + '/' + r.qs.length; grid.querySelector('.omr-grid').outerHTML = omrHTML(r); }
+  }
+  function pickExam(i, oi) {
+    MOCK.answers[i] = oi;
+    const art = $('#pq' + i);
+    if (art) {
+      $$('.pq-opt', art).forEach((b, bi) => b.classList.toggle('on', bi === oi));
+    }
+    syncExamBar();
+  }
+  function jumpExam(i) {
+    const el = $('#pq' + i);
+    const omr = $('#ppOmr');
+    if (omr && !omr.hidden) omr.hidden = true;
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    MOCK.i = i;
   }
 
   function gradeExam() {
@@ -1557,8 +1650,20 @@
       renderExam();
       return;
     }
-    const exJump = e.target.closest('[data-exjump]');
-    if (exJump) { MOCK.i = +exJump.dataset.exjump; renderExam(); return; }
+    const exPick = e.target.closest('[data-expick]');
+    if (exPick) {
+      const [qi, oi] = exPick.dataset.expick.split(':').map(Number);
+      pickExam(qi, oi);
+      return;
+    }
+    const exOmr = e.target.closest('[data-exomr]');
+    if (exOmr) {
+      const omr = $('#ppOmr');
+      if (omr) omr.hidden = !omr.hidden;
+      return;
+    }
+    const exPq = e.target.closest('[data-expq]');
+    if (exPq) { jumpExam(+exPq.dataset.expq); return; }
     const exGrade = e.target.closest('[data-exgrade]');
     if (exGrade) { gradeExam(); return; }
     const exRetry = e.target.closest('[data-exretry]');
@@ -1642,8 +1747,23 @@
     /* 연표 카드 펼치기 */
     const tlo = e.target.closest('[data-tlopen]');
     if (tlo) {
-      const card = tlo.closest('.tl-ev');
-      if (card) card.classList.toggle('open');
+      const row = tlo.closest('.tlv-row');
+      if (row) {
+        const on = row.classList.toggle('open');
+        tlo.setAttribute('aria-expanded', on ? 'true' : 'false');
+      }
+      return;
+    }
+    const tlall = e.target.closest('[data-tlall]');
+    if (tlall) {
+      const rows = $$('#tlList .tlv-row');
+      const toOpen = rows.some((x) => !x.classList.contains('open'));
+      rows.forEach((x) => {
+        x.classList.toggle('open', toOpen);
+        const h = x.querySelector('[data-tlopen]');
+        if (h) h.setAttribute('aria-expanded', toOpen ? 'true' : 'false');
+      });
+      tlall.textContent = toOpen ? '전체 접기' : '전체 펼치기';
       return;
     }
     const gomock = e.target.closest('[data-gomock]');
