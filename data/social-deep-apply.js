@@ -11,9 +11,22 @@
     (s.units || []).forEach(function (u) {
       var d = D[u.id];
       if (!d) return;
-      if (d.terms && d.terms.length) u.terms = (u.terms || []).concat(d.terms);
-      if (d.points && d.points.length) u.points = (u.points || []).concat(d.points);
-      if (d.deep && d.deep.length) u.deep = (u.deep || []).concat(d.deep);
+      var norm = function (x) { return String(x || '').replace(/\s+/g, '').replace(/[*~_]/g, ''); };
+      if (d.terms && d.terms.length) {
+        var seenT = {};
+        (u.terms || []).forEach(function (t) { seenT[norm(t.t)] = 1; });
+        d.terms.forEach(function (t) { if (!seenT[norm(t.t)]) { seenT[norm(t.t)] = 1; u.terms = (u.terms || []).concat(t); } });
+      }
+      if (d.points && d.points.length) {
+        var seenP = {};
+        (u.points || []).forEach(function (t) { seenP[norm(t)] = 1; });
+        d.points.forEach(function (t) { if (!seenP[norm(t)]) { seenP[norm(t)] = 1; u.points = (u.points || []).concat(t); } });
+      }
+      if (d.deep && d.deep.length) {
+        var seenD = {};
+        (u.deep || []).forEach(function (t) { seenD[norm(t.h)] = 1; });
+        d.deep.forEach(function (t) { if (!seenD[norm(t.h)]) { seenD[norm(t.h)] = 1; u.deep = (u.deep || []).concat(t); } });
+      }
       if (d.quiz && d.quiz.length) window.HUB_QUIZ[u.id] = (window.HUB_QUIZ[u.id] || []).concat(d.quiz);
       if (d.checks && d.checks.length) u.checks = d.checks;
       if (d.figs && d.figs.length) u.figs = d.figs;
