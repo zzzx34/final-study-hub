@@ -164,6 +164,8 @@
         <polygon points="182,43 175,39 175,47" fill="var(--py-line)"/>
         <line x1="162" y1="155" x2="182" y2="121" ${LN}/>
         <polygon points="182,121 174,123 178,129" fill="var(--py-line)"/>
+        <line x1="213" y1="136" x2="213" y2="150" ${LN}/>
+        <polygon points="213,150 209,143 217,143" fill="var(--py-line)"/>
         <line x1="242" y1="43" x2="262" y2="43" ${LN}/>
         <line x1="242" y1="169" x2="262" y2="169" ${LN}/>
         <line x1="262" y1="43" x2="262" y2="169" ${LN}/>
