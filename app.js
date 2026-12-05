@@ -525,8 +525,11 @@
       ${banner ? `<div class="basic-hero">${banner}</div>` : ''}
       ${u.srcNote ? `<div class="tiny muted src-note">📘 ${esc(u.srcNote)}</div>` : ''}`;
 
-    // 기초 개념 — 초압축 스캔 카드
-    const keys = (u.terms || []).map((t, i) => {
+    // 기초 개념 — 초압축 스캔 카드 (같은 이름의 용어·포인트는 한 번만)
+    const nkey = (x) => String(x || '').replace(/[\s·.,:;!?'"“”‘’()\[\]~\-]/g, '');
+    const uniqTerms = (u.terms || []).filter((t, i, arr) => arr.findIndex((x) => nkey(x.t) === nkey(t.t)) === i);
+    const uniqPoints = (u.points || []).filter((t, i, arr) => arr.findIndex((x) => nkey(x) === nkey(t)) === i);
+    const keys = uniqTerms.map((t, i) => {
       const k = termShort(t, ui, i);
       return `<button type="button" class="key" data-kx="${i}">
         <span class="k-top"><span class="k-ic">${esc(k.i || '•')}</span><span class="k-name">${esc(t.t)}</span><span class="k-plus">+</span></span>
@@ -536,10 +539,10 @@
     }).join('');
     const ptLines = (ui && ui.pts && ui.pts.length)
       ? ui.pts
-      : (u.points || []).slice(0, 3).map((p, i) => ptShort(u, ui, i));
+      : uniqPoints.slice(0, 3).map((p, i) => ptShort(u, ui, i));
     const pts = ptLines.map((s, i) =>
       `<div class="pt"><span class="pt-n">${i + 1}</span><span>${esc(s)}</span></div>`).join('');
-    const fullPts = (u.points || []).map((p) => `<li>${fmt(p)}</li>`).join('');
+    const fullPts = uniqPoints.map((p) => `<li>${fmt(p)}</li>`).join('');
     $('#tab-basic').innerHTML = formulaBlock(u) +
       `<div class="blk-head"><h3>핵심 용어</h3><span>탭하면 설명</span></div>
        <div class="key-grid">${keys}</div>
