@@ -449,12 +449,13 @@
   /* ----------------------------- 도해·지도 그림 -----------------------------
      지도(data/maps.js)는 A~E 글자만 보여 주고 이름은 탭해서 연다. 시험에서는
      글자만으로 위치를 잡아야 하므로 기본은 가린 상태로 둔다. */
-  function figHTML(id) {
+  function figHTML(id, exam) {
     if (!id) return '';
+    const ex = !!exam;
     const m = (window.HUB_MAPFIG || {})[id];
     if (m) {
       const keys = (m.zoneNames || []).map((z) => `<span><b>${esc(z.k)}</b> ${esc(z.v)}</span>`).join('');
-      return `<figure class="mp-fig" data-mpfig="${esc(id)}">
+      return `<figure class="mp-fig${ex ? ' exam-fig' : ''}" data-mpfig="${esc(id)}">
         <div class="mp-head"><span class="mp-t">${esc(m.t)}</span><span class="mp-tag">${esc(m.tag || '지도')}</span></div>
         <div class="mp-canvas">${m.svg}</div>
         ${keys ? `<div class="mp-keys">${keys}</div>` : ''}
@@ -464,7 +465,7 @@
       </figure>`;
     }
     const f = (window.HUB_FIG || {})[id];
-    if (f) return `<figure class="hf-fig"><div class="hf-t"><span>${esc(f.t)}</span><span class="hf-tag">${esc(f.tag || '도표')}</span></div>${f.html}</figure>`;
+    if (f) return `<figure class="hf-fig${ex ? ' exam-fig' : ''}"><div class="hf-t"><span>${esc(f.t)}</span><span class="hf-tag">${esc(f.tag || '도표')}</span></div>${f.html}</figure>`;
     return '';
   }
 
@@ -554,7 +555,7 @@
     const vis = scenes.length
       ? scenes.map(sceneHTML).join('')
       : (u.visuals || []).map((v) => renderVisual(v)).join('');
-    const figs = (u.figs || []).map(figHTML).join('');
+    const figs = (u.figs || []).map((f) => figHTML(f)).join('');
     $('#tab-visual').innerHTML = figs + (vis ? '<div class="blk-head"><h3>개념 도식</h3><span>말로 설명하기 연습</span></div>' + vis : '') +
       '<div class="vis-hint">그림을 덮고 스스로 다시 그려 보세요</div>';
 
@@ -1151,7 +1152,7 @@
       </div>
       <div class="ex-card">
         <div class="ex-qh"><span class="ex-no">${MOCK.i + 1}</span><span class="q-lv lv-${q.lv || 'real'}">${LV[q.lv || 'real']}</span>${unitNoOf(q.u) ? `<span class="ex-unit">${esc(unitNoOf(q.u))}</span>` : ''}</div>
-        ${q.fig ? figHTML(q.fig) : ''}
+        ${q.fig ? figHTML(q.fig, true) : ''}
         <div class="ex-q">${fmt(q.q)}</div>
         <div class="ex-opts">${opts}</div>
       </div>

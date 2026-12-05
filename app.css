@@ -1080,3 +1080,16 @@ html[data-theme="mono"] .ex-result { background: #09090b; }
 .ex-wrong-a { display: flex; gap: 10px; font-size: 11px; font-weight: 900; color: var(--bad); margin-top: 4px; }
 .ex-wrong-a .ok { color: var(--ok); }
 .ex-exp { margin-top: 6px; font-size: 11px; line-height: 1.6; color: var(--sub); border-top: 1px dashed var(--border); padding-top: 6px; }
+
+/* 시험지에서는 정답을 알려 주는 설명·이름표를 숨긴다 */
+.exam-fig .mp-keys,
+.exam-fig .mp-note,
+.exam-fig .mp-btn,
+.exam-fig .mp-legend,
+.exam-fig .oc-calc,
+.exam-fig .vis-note,
+.exam-fig .lc-legend,
+.exam-fig .pyr figcaption i,
+.exam-fig .hf-tag { display: none !important; }
+.exam-fig .mp-zn { display: none !important; }
+.exam-fig { margin-bottom: 10px; }
