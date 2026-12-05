@@ -109,7 +109,7 @@ window.HUB_MOCK.history.rounds.push({
       "u": "hi-1",
       "lv": "deep",
       "pts": 3.5,
-      "q": "위 사료의 (가)에 들어갈 내용으로 옳은 것은?",
+      "q": "자료의 (가)에 들어갈 내용으로 옳은 것은?",
       "mat": [
         {
           "t": "text",
