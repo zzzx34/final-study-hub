@@ -149,7 +149,7 @@
     window.HUB_FIG['sci-energyflow'] = {
       t: '태양 에너지가 여러 형태로 전환되는 과정',
       tag: '그림',
-      html: `<svg viewBox="0 0 340 200" role="img" aria-label="태양 에너지 전환 흐름" style="width:100%;height:auto">
+      html: `<svg viewBox="0 0 300 200" role="img" aria-label="태양 에너지 전환 흐름" style="width:100%;height:auto">
         ${box(14, 82, 60, 34, '태양 에너지', '')}
         ${box(96, 26, 66, 34, '빛에너지', '')}
         ${box(96, 138, 66, 34, '열에너지', '')}
@@ -166,13 +166,6 @@
         <polygon points="182,121 174,123 178,129" fill="var(--py-line)"/>
         <line x1="213" y1="136" x2="213" y2="150" ${LN}/>
         <polygon points="213,150 209,143 217,143" fill="var(--py-line)"/>
-        <line x1="242" y1="43" x2="262" y2="43" ${LN}/>
-        <line x1="242" y1="169" x2="262" y2="169" ${LN}/>
-        <line x1="262" y1="43" x2="262" y2="169" ${LN}/>
-        <line x1="262" y1="106" x2="288" y2="106" ${LN}/>
-        <polygon points="288,106 281,102 281,110" fill="var(--py-line)"/>
-        <text x="300" y="102" text-anchor="middle" ${T}>전기</text>
-        <text x="300" y="114" text-anchor="middle" ${T}>에너지</text>
       </svg>`
     };
   })();

@@ -1354,7 +1354,7 @@
     const grp = q.grp ? `<div class="pq-grp">${q.grp.head ? `<div class="pg-head">${fmt(q.grp.head)}</div>` : ''}${matHTML(q.grp.mat)}</div>` : '';
     return `<article class="pq" id="pq${i}">
       ${grp}
-      <div class="pq-head"><span class="pq-no">${i + 1}.</span><span class="pq-stem">${fmt(q.q)}</span>${q.pts ? `<span class="pq-pts">[${q.pts}점]</span>` : ''}</div>
+      <div class="pq-head"><span class="pq-no">${i + 1}.</span><span class="pq-stem">${fmt(q.q)}</span>${q.pts ? `<span class="pq-pts">[${Number(q.pts).toFixed(1)}점]</span>` : ''}</div>
       ${q.fig ? figHTML(q.fig, true) : ''}
       ${matHTML(q.mat)}
       ${boHTML(q.bo)}
