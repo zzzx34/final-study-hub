@@ -1527,7 +1527,7 @@
   }));
   $('#resetBtn').addEventListener('click', () => {
     if (!confirm('학습 완료 체크와 퀴즈 기록을 모두 지울까요? (되돌릴 수 없습니다)')) return;
-    state.done = {}; state.quiz = {}; state.memo = {}; save(); renderProgress(); toast('진도를 초기화했습니다');
+    state.done = {}; state.quiz = {}; state.memo = {}; state.mock = {}; save(); renderProgress(); toast('진도를 초기화했습니다');
   });
   window.addEventListener('popstate', () => {
     // 해시 없는 히스토리: 간단히 홈으로 복귀 (앱 내 내비게이션 유지)
