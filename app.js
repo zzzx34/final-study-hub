@@ -348,7 +348,7 @@
       </button>
       <div class="mt-chips">${rounds.map((r) => {
         const b = mockBest(r.no);
-        return `<span class="mt-chip${b ? ' on' : ''}">${r.no}회 ${b ? Math.round(b.correct / b.total * 100) + '점' : '·'}</span>`;
+        return `<span class="mt-chip${b ? ' on' : ''}">${r.no}회${b ? ' ' + Math.round(b.correct / b.total * 100) + '점' : ''}</span>`;
       }).join('')}</div>`;
     }
 
