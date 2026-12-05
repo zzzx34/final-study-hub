@@ -1312,7 +1312,7 @@
     MOCK.no = no; MOCK.i = 0; MOCK.answers = {}; MOCK.done = false;
     route = { view: 'exam', no };
     showView('exam');
-    setHeader(mockMeta().name + ' ' + no + '회차', r.qs.length + '문항 · ' + esc(mockMeta().note), true);
+    setHeader(mockMeta().name + ' ' + no + '회차', r.qs.length + '문항 · ' + String(mockMeta().note || ''), true);
     renderExam();
     window.scrollTo({ top: 0, behavior: 'auto' });
     if (push) history.pushState({ v: 'exam', no }, '');
