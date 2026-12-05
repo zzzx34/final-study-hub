@@ -22,6 +22,12 @@
       const raw = localStorage.getItem(STORE_KEY);
       if (!raw) return Object.assign({}, defaultState);
       const p = JSON.parse(raw);
+      // 모의고사 기록 키 마이그레이션: 숫자 키 → 과목:회차 (통합사회2는 기존 기록 유지)
+      if (p.mock) {
+        const m = {};
+        Object.keys(p.mock).forEach((k) => { m[/^\d+$/.test(k) ? 'social:' + k : k] = p.mock[k]; });
+        p.mock = m;
+      }
       return Object.assign({}, defaultState, p, {
         done: p.done || {}, quiz: p.quiz || {}, wrong: p.wrong || {}, memo: p.memo || {}, mock: p.mock || {}
       });
@@ -147,11 +153,12 @@
     const ne = nearestExam();
     $('#headerDday').textContent = ne ? ddayText(ne.s.examISO) : 'D-DAY';
     const navOn = route.view === 'unit' || route.view === 'subject' ? 'home' : (route.view === 'exam' ? 'mock' : route.view);
+    $('#headerDday').hidden = route.view === 'timeline';
     $$('nav.bottom button[data-nav]').forEach((b) => b.classList.toggle('on', b.dataset.nav === navOn));
     syncHeaderHeight();
   }
   function showView(name) {
-    ['home', 'subject', 'unit', 'progress', 'mock', 'exam'].forEach((v) => {
+    ['home', 'subject', 'unit', 'progress', 'mock', 'exam', 'timeline'].forEach((v) => {
       const el = $('#view-' + v);
       if (el) el.classList.toggle('hidden', v !== name);
     });
@@ -180,6 +187,15 @@
     setHeader(sub.name, sub.pub, true);
     renderSubject(sub);
     if (push) history.pushState({ v: 'subject', sid }, '');
+  }
+  function goTimeline(push) {
+    route = { view: 'timeline' };
+    showView('timeline');
+    const T = window.HUB_TIMELINE || { events: [] };
+    const maj = T.events.filter((e) => e.maj).length;
+    setHeader('한국사2 연표', '광복 이후 ~ 오늘날 · 사건 ' + T.events.length + '개(주요 ' + maj + ')', false);
+    renderHistoryTimeline();
+    if (push) history.pushState({ v: 'timeline' }, '');
   }
   function goUnit(uid, push, keepTab) {
     const hit = findUnit(uid);
@@ -280,6 +296,112 @@
     }
   }
 
+  /* ----------------------------- 한국사2 연표 ----------------------------- */
+  const TL = { mode: 'major', era: 'all', unit: 'all', q: '' };
+  function renderHistoryTimeline() {
+    const box = $('#timelineBody');
+    if (!box) return;
+    const T = window.HUB_TIMELINE || { eras: [], events: [] };
+    const evs = (T.events || []).slice().sort((a, b) => (a.s === b.s ? 0 : (a.s < b.s ? -1 : 1)));
+    const q = TL.q.trim();
+    const list = evs.filter((e) => {
+      if (TL.mode === 'major' && !e.maj) return false;
+      if (TL.era !== 'all' && e.era !== TL.era) return false;
+      if (TL.unit !== 'all' && e.u !== TL.unit) return false;
+      if (q) {
+        const hay = [e.t, e.p, e.k, e.m, e.d].join(' ').toLowerCase();
+        if (hay.indexOf(q.toLowerCase()) < 0) return false;
+      }
+      return true;
+    });
+    const units = (window.HUB_SUBJECTS || []).filter((s) => s.id === 'history')[0];
+    const unitOpts = ['<option value="all">전체 단원</option>'].concat(
+      units.units.map((u) => `<option value="${u.id}"${TL.unit === u.id ? ' selected' : ''}>${esc(u.no)} ${esc(u.title)}</option>`)
+    ).join('');
+    const eraChips = ['all'].concat(T.eras.map((x) => x.id)).map((id) => {
+      const t = id === 'all' ? '전체 시기' : (T.eras.filter((x) => x.id === id)[0] || {}).t;
+      return `<button type="button" class="fchip${TL.era === id ? ' on' : ''}" data-tl-era="${id}">${esc(t)}</button>`;
+    }).join('');
+
+    box.innerHTML = `<div class="tl-hero">
+        <div class="tl-htop">
+          <div>
+            <div class="tl-kicker">한국사2 · 광복 이후 전체 연표</div>
+            <div class="tl-hn">사건 <b class="tnum">${T.events.length}</b>개 중 <b class="tnum">${list.length}</b>개</div>
+          </div>
+          <span class="tl-hic">🏛️</span>
+        </div>
+        <div class="seg" id="tlMode">
+          <button type="button" data-tl-mode="major" class="${TL.mode === 'major' ? 'on' : ''}">⭐ 주요 사건</button>
+          <button type="button" data-tl-mode="all" class="${TL.mode === 'all' ? 'on' : ''}">📜 모든 사건</button>
+        </div>
+        <div class="tl-search"><input type="search" id="tlQuery" placeholder="사건·연도·키워드로 찾기" value="${esc(TL.q)}" autocomplete="off"></div>
+        <div class="filters" id="tlEras">${eraChips}</div>
+        <div class="tl-unitrow"><label for="tlUnit">단원</label><select id="tlUnit">${unitOpts}</select></div>
+        <div class="tl-legend"><span><i class="tl-dot maj"></i>주요</span><span><i class="tl-dot"></i>일반</span><span>카드를 누르면 사료 키워드·암기법</span></div>
+      </div>
+      <div id="tlList">${timelineList(list)}</div>${list.length ? '' : '<div class="empty">조건에 맞는 사건이 없어요. 필터를 풀어 보세요.</div>'}`;
+
+    $$('#tlMode [data-tl-mode]').forEach((b) => b.addEventListener('click', () => { TL.mode = b.dataset.tlMode; renderHistoryTimeline(); }));
+    $$('#tlEras [data-tl-era]').forEach((b) => b.addEventListener('click', () => { TL.era = b.dataset.tlEra; renderHistoryTimeline(); }));
+    const sel = $('#tlUnit');
+    if (sel) sel.addEventListener('change', () => { TL.unit = sel.value; renderHistoryTimeline(); });
+    const qi = $('#tlQuery');
+    if (qi) {
+      qi.addEventListener('input', () => {
+        TL.q = qi.value;
+        const pos = qi.selectionStart;
+        renderHistoryTimeline();
+        const n = $('#tlQuery');
+        if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} }
+      });
+    }
+  }
+
+  function timelineList(list) {
+    let out = '', cur = '';
+    list.forEach((e, i) => {
+      const y = String(e.s || '').slice(0, 4);
+      if (y && y !== cur) {
+        cur = y;
+        const n = list.filter((x) => String(x.s).slice(0, 4) === y).length;
+        out += `<div class="tl-year"><b>${y}</b><span>${n}건</span></div>`;
+      }
+      const hit = findUnit(e.u);
+      const era = (window.HUB_TIMELINE.eras.filter((x) => x.id === e.era)[0] || {}).t || '';
+      out += `<article class="tl-ev${e.maj ? ' maj' : ''}">
+        <button type="button" class="tl-h" data-tlopen="${i}">
+          <span class="tl-d">${esc(e.d)}</span>
+          <span class="tl-t">${e.maj ? '<i class="tl-star">★</i>' : ''}${esc(e.t)}</span>
+          <span class="tl-c">›</span>
+        </button>
+        <div class="tl-p">${fmt(e.p || '')}</div>
+        <div class="tl-x">
+          <div class="tl-xrow"><em>사료 키워드</em><span>${fmt(e.k || '')}</span></div>
+          <div class="tl-xrow"><em>암기법</em><span>${fmt(e.m || '')}</span></div>
+          <div class="tl-xtags"><span class="pill">${esc(hit ? hit.unit.no : '')}</span><span class="pill">${esc(era)}</span></div>
+        </div>
+      </article>`;
+    });
+    return out;
+  }
+
+  /* ----------------------------- 암기 공식 블록 ----------------------------- */
+  function mnemoBlock(u) {
+    const list = (window.HUB_MNEMO || {})[u.id];
+    if (!list || !list.length) return '';
+    const cards = list.map((m, i) => `
+      <article class="mn">
+        <div class="mn-h"><span class="mn-n">${i + 1}</span><b>${fmt(m.t || '')}</b></div>
+        <div class="mn-f">${fmt(m.f || '')}</div>
+        ${m.d ? `<div class="mn-d">${fmt(m.d)}</div>` : ''}
+        ${(m.items || []).length ? `<div class="mn-items">${m.items.map((x) => `<span><i>${esc(x[0])}</i>${esc(x[1])}</span>`).join('')}</div>` : ''}
+        ${m.p ? `<div class="mn-p">💡 ${fmt(m.p)}</div>` : ''}
+      </article>`).join('');
+    return `<div class="blk-head"><h3>암기 공식 · 암기법</h3><span>${list.length}개 · 두문자로 한 번에</span></div>
+      <div class="mn-list">${cards}</div>`;
+  }
+
   /* ----------------------------- 홈 렌더 ----------------------------- */
   function renderHome() {
     const o = overallStats();
@@ -335,21 +457,25 @@
     // 모의고사 안내
     const teaser = $('#mockTeaser');
     if (teaser) {
-      const rounds = mockData().rounds || [];
-      const scores = rounds.map((r) => mockBest(r.no)).filter(Boolean);
-      const bestPct = scores.length ? Math.max.apply(null, scores.map((b) => Math.round(b.correct / b.total * 100))) : null;
-      teaser.innerHTML = `<button type="button" class="mock-teaser" data-gomock>
-        <span class="mt-ic">📝</span>
-        <span class="grow" style="text-align:left">
-          <b>통합사회2 예상 ${rounds.length}회차</b>
-          <span class="mt-s">회차당 25문항 · 지도·도표 킬러 포함</span>
-        </span>
-        <span class="mt-r">${bestPct !== null ? bestPct + '점' : '시작'}</span>
-      </button>
-      <div class="mt-chips">${rounds.map((r) => {
-        const b = mockBest(r.no);
-        return `<span class="mt-chip${b ? ' on' : ''}">${r.no}회${b ? ' ' + Math.round(b.correct / b.total * 100) + '점' : ''}</span>`;
-      }).join('')}</div>`;
+      teaser.innerHTML = MOCK_SUBJECTS.map((s) => {
+        const rounds = mockData(s.id).rounds || [];
+        const scores = rounds.map((r) => mockBestOf(s.id, r.no)).filter(Boolean);
+        const bestPct = scores.length ? Math.max.apply(null, scores.map((b) => Math.round(b.correct / b.total * 100))) : null;
+        return `<div class="mt-block">
+          <button type="button" class="mock-teaser" data-gomock="${s.id}">
+            <span class="mt-ic">${s.emoji}</span>
+            <span class="grow" style="text-align:left">
+              <b>${esc(s.name)} 예상 ${rounds.length}회차</b>
+              <span class="mt-s">회차당 25문항 · ${esc(s.note)}</span>
+            </span>
+            <span class="mt-r">${bestPct !== null ? bestPct + '점' : '시작'}</span>
+          </button>
+          <div class="mt-chips">${rounds.map((r) => {
+            const b = mockBestOf(s.id, r.no);
+            return `<span class="mt-chip${b ? ' on' : ''}">${r.no}회${b ? ' ' + Math.round(b.correct / b.total * 100) + '점' : ''}</span>`;
+          }).join('')}</div>
+        </div>`;
+      }).join('');
     }
 
     // 과목 카드
@@ -395,8 +521,11 @@
         <span class="strong" style="color:${sub.color}">${st.pct}%</span>
       </div>
     </div>` +
-      (sub.id === 'social' ? `<button type="button" class="subj-mock" data-gomock>
-        <span class="sm-ic">📝</span><span class="grow">통합사회2 예상 모의고사 <b>5회차 · 125문항</b></span><span class="sm-ar">›</span>
+      ((sub.id === 'social' || sub.id === 'history') ? `<button type="button" class="subj-mock" data-gomock="${sub.id}">
+        <span class="sm-ic">📝</span><span class="grow">${esc(sub.name)} 예상 모의고사 <b>${(mockData(sub.id).rounds || []).length}회차 · ${(mockData(sub.id).rounds || []).reduce((a, r) => a + r.qs.length, 0)}문항</b></span><span class="sm-ar">›</span>
+      </button>` : '') +
+      (sub.id === 'history' ? `<button type="button" class="subj-mock" data-gotl>
+        <span class="sm-ic">🏛️</span><span class="grow">한국사2 <b>연표 탭</b> · 주요/모든 사건 · 암기법</span><span class="sm-ar">›</span>
       </button>` : '');
 
     $('#subjectUnitCount').textContent = st.total + '개 · ' + ddayText(sub.examISO);
@@ -545,7 +674,7 @@
     const pts = ptLines.map((s, i) =>
       `<div class="pt"><span class="pt-n">${i + 1}</span><span>${esc(s)}</span></div>`).join('');
     const fullPts = uniqPoints.map((p) => `<li>${fmt(p)}</li>`).join('');
-    $('#tab-basic').innerHTML = formulaBlock(u) +
+    $('#tab-basic').innerHTML = formulaBlock(u) + mnemoBlock(u) +
       `<div class="blk-head"><h3>핵심 용어</h3><span>탭하면 설명</span></div>
        <div class="key-grid">${keys}</div>
        <div class="blk-head"><h3>핵심 포인트</h3><span>${ptLines.length}줄 요약</span></div>
@@ -1073,18 +1202,34 @@
 
   /* ----------------------------- 모의고사 ----------------------------- */
   const MOCK = { no: 0, i: 0, answers: {}, done: false };
-  const SUBJ_MOCK = 'social';
-  function mockData() { return (window.HUB_MOCK || {})[SUBJ_MOCK] || { rounds: [] }; }
+  const MOCK_SUBJECTS = [
+    { id: 'social', name: '통합사회2', emoji: '🌏', note: '지도·도표 킬러 문항 포함' },
+    { id: 'history', name: '한국사2', emoji: '🏛️', note: '사료·연표·시기 판별 포함' }
+  ];
+  let MOCK_SID = 'social';
+  function mockMeta(sid) { return MOCK_SUBJECTS.filter((x) => x.id === (sid || MOCK_SID))[0] || MOCK_SUBJECTS[0]; }
+  function mockData(sid) { return (window.HUB_MOCK || {})[sid || MOCK_SID] || { rounds: [] }; }
   function mockRound(no) { return (mockData().rounds || []).find((r) => r.no === no); }
-  function mockBest(no) { return (state.mock || {})[no]; }
+  function mockBest(no) {
+    const m = state.mock || {};
+    return m[MOCK_SID + ':' + no] || (MOCK_SID === 'social' ? m[no] : null) || null;
+  }
+  function mockBestOf(sid, no) {
+    const m = state.mock || {};
+    return m[sid + ':' + no] || (sid === 'social' ? m[no] : null) || null;
+  }
   function unitNoOf(uid) { const hit = findUnit(uid); return hit ? hit.unit.no : ''; }
 
-  function goMock(push) {
+  function goMock(sid, push) {
+    if (typeof sid === 'string' && MOCK_SUBJECTS.some((x) => x.id === sid)) MOCK_SID = sid;
     route = { view: 'mock' };
     showView('mock');
-    setHeader('통합사회2 모의고사', '5회차 · 125문항 · 지도 포함', false);
+    const meta = mockMeta();
+    const rounds = mockData().rounds || [];
+    const total = rounds.reduce((a, r) => a + r.qs.length, 0);
+    setHeader(meta.name + ' 모의고사', rounds.length + '회차 · ' + total + '문항 · ' + meta.note, false);
     renderMockList();
-    if (push) history.pushState({ v: 'mock' }, '');
+    if (push) history.pushState({ v: 'mock', sid: MOCK_SID }, '');
   }
 
   function renderMockList() {
@@ -1094,12 +1239,22 @@
     const totalQ = rounds.reduce((a, r) => a + r.qs.length, 0);
     const doneN = rounds.filter((r) => mockBest(r.no)).length;
     const avg = rounds.filter((r) => mockBest(r.no)).map((r) => Math.round(mockBest(r.no).correct / mockBest(r.no).total * 100));
-    box.innerHTML = `<div class="mock-hero">
+    const meta = mockMeta();
+    box.innerHTML = `<div class="mock-subj" id="mockSubj">${MOCK_SUBJECTS.map((s) => {
+      const rs = (mockData(s.id).rounds || []);
+      const done = rs.filter((r) => mockBestOf(s.id, r.no)).length;
+      return `<button type="button" class="mock-sj${s.id === MOCK_SID ? ' on' : ''}" data-mocksid="${s.id}">
+        <span class="msj-e">${s.emoji}</span>
+        <span class="msj-n">${esc(s.name)}</span>
+        <span class="msj-s">${rs.length}회차 · ${done}회 완료</span>
+      </button>`;
+    }).join('')}</div>
+      <div class="mock-hero">
         <div class="row" style="justify-content:space-between;align-items:flex-start;gap:10px">
           <div>
             <div class="tiny" style="font-weight:900;opacity:.72">예상 시험문제</div>
-            <div style="font-size:17px;font-weight:900;margin-top:2px">통합사회2 5회차</div>
-            <div class="tiny" style="opacity:.8;margin-top:4px">${rounds.length}회차 · ${totalQ}문항 · 지도·도표 킬러 포함</div>
+            <div style="font-size:17px;font-weight:900;margin-top:2px">${esc(meta.name)} ${rounds.length}회차</div>
+            <div class="tiny" style="opacity:.8;margin-top:4px">${rounds.length}회차 · ${totalQ}문항 · ${esc(meta.note)}</div>
           </div>
           <div style="text-align:right">
             <div style="font-size:22px;font-weight:900;line-height:1">${doneN}/${rounds.length}</div>
@@ -1125,8 +1280,9 @@
           </div>
         </div>`;
       }).join('')}</div>
-      <div class="mock-tip">지도 문항은 이름을 가린 채 A~E 글자만 보고 위치를 맞히는 연습입니다. 풀이 뒤 지도 아래 <b>지도에 이름 표시</b>로 확인하세요.</div>`;
+      <div class="mock-tip">지도·도표 문항은 자료를 먼저 읽고, 소단원 번호로 시기를 좁히면 빨라집니다. 채점 뒤 <b>소단원별 결과</b>로 약한 단원을 확인하세요.</div>`;
     $$('#mockList [data-exopen]').forEach((b) => b.addEventListener('click', () => openExam(+b.dataset.exopen, true)));
+    $$('#mockSubj [data-mocksid]').forEach((b) => b.addEventListener('click', () => { MOCK_SID = b.dataset.mocksid; goMock(MOCK_SID, false); }));
   }
 
   function openExam(no, push) {
@@ -1135,7 +1291,7 @@
     MOCK.no = no; MOCK.i = 0; MOCK.answers = {}; MOCK.done = false;
     route = { view: 'exam', no };
     showView('exam');
-    setHeader(no + '회차 모의고사', r.qs.length + '문항 · 통합사회2', true);
+    setHeader(mockMeta().name + ' ' + no + '회차', r.qs.length + '문항 · ' + esc(mockMeta().note), true);
     renderExam();
     window.scrollTo({ top: 0, behavior: 'auto' });
     if (push) history.pushState({ v: 'exam', no }, '');
@@ -1180,7 +1336,7 @@
     let correct = 0;
     r.qs.forEach((q, i) => { if (MOCK.answers[i] === q.ans) correct++; });
     const prev = mockBest(MOCK.no);
-    if (!prev || correct > prev.correct) state.mock[MOCK.no] = { correct, total: r.qs.length, at: Date.now() };
+    if (!prev || correct > prev.correct) state.mock[MOCK_SID + ':' + MOCK.no] = { correct, total: r.qs.length, at: Date.now() };
     save();
     MOCK.done = true;
     renderExamResult(r);
@@ -1213,7 +1369,7 @@
         <div class="small" style="margin-top:4px;font-weight:800">${pct >= 90 ? '이 정도면 시험장에서 안정권이에요!' : pct >= 70 ? '틀린 문항의 해설만 확인하면 1등급권입니다.' : pct >= 50 ? '개념 확인 문제부터 다시 훑어보세요.' : '기초 개념 → 도식 순서로 다시 잡고 오세요.'}</div>
         ${best && best.correct > correct ? `<div class="tiny" style="margin-top:4px;opacity:.85">최고 기록 ${best.correct}/${best.total}</div>` : ''}
       </div>
-      <div class="section-title"><h2>소단원별 결과</h2><span>8개 단원</span></div>
+      <div class="section-title"><h2>소단원별 결과</h2><span>${Object.keys(byUnit).length}개 단원</span></div>
       <div class="ex-ubox">${rows}</div>
       <div class="section-title"><h2>틀린 문항 ${wrong.length}</h2><span>해설로 확인</span></div>
       ${wrong.length ? wrong.map((x) => `<div class="ex-wrong">
@@ -1483,8 +1639,17 @@
       save(); refreshMemo(); toast('암기 기록을 초기화했어요');
       return;
     }
+    /* 연표 카드 펼치기 */
+    const tlo = e.target.closest('[data-tlopen]');
+    if (tlo) {
+      const card = tlo.closest('.tl-ev');
+      if (card) card.classList.toggle('open');
+      return;
+    }
     const gomock = e.target.closest('[data-gomock]');
-    if (gomock) { goMock(true); return; }
+    if (gomock) { goMock(gomock.dataset.gomock, true); return; }
+    const gotl = e.target.closest('[data-gotl]');
+    if (gotl) { goTimeline(true); return; }
     const key = e.target.closest('[data-kx]');
     if (key) { if (e.target.closest('.k-more')) return; key.classList.toggle('open'); return; }
     const dcm = e.target.closest('[data-dc]');
@@ -1515,8 +1680,8 @@
   });
 
   $('#backBtn').addEventListener('click', () => {
-    if (route.view === 'exam') return goMock(false);
-    if (route.view === 'mock') return goHome(false);
+    if (route.view === 'exam') return goMock(MOCK_SID, false);
+    if (route.view === 'mock' || route.view === 'timeline') return goHome(false);
     if (route.view === 'unit') {
       const hit = findUnit(route.uid);
       hit ? goSubject(hit.sub.id, false) : goHome(false);
@@ -1527,7 +1692,8 @@
   $$('#unitTabs button').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
   $$('nav.bottom button[data-nav]').forEach((b) => b.addEventListener('click', () => {
     if (b.dataset.nav === 'home') goHome(true);
-    else if (b.dataset.nav === 'mock') goMock(true);
+    else if (b.dataset.nav === 'timeline') goTimeline(true);
+    else if (b.dataset.nav === 'mock') goMock(MOCK_SID, true);
     else goProgress(true);
   }));
   $('#resetBtn').addEventListener('click', () => {
@@ -1536,8 +1702,8 @@
   });
   window.addEventListener('popstate', () => {
     // 해시 없는 히스토리: 간단히 홈으로 복귀 (앱 내 내비게이션 유지)
-    if (route.view === 'exam') return goMock(false);
-    if (route.view === 'mock') return goHome(false);
+    if (route.view === 'exam') return goMock(MOCK_SID, false);
+    if (route.view === 'mock' || route.view === 'timeline') return goHome(false);
     if (route.view === 'unit') {
       const hit = findUnit(route.uid); if (hit) return goSubject(hit.sub.id, false);
     }
