@@ -1259,3 +1259,12 @@ nav.bottom { grid-template-columns: repeat(5, 1fr); }
 .hf-amb { display: flex; flex-wrap: wrap; gap: 2px 7px; font-size: 9.6px; line-height: 1.45; color: var(--sub); }
 .hf-amb em { font-style: normal; font-weight: 900; color: var(--text); }
 @media (max-width: 360px) { .hf-amrow { grid-template-columns: 84px 1fr; } }
+
+/* 사료 카드 */
+.hf-docs { display: grid; gap: 7px; }
+.hf-doc { border: 1px solid var(--border); border-left: 3px solid var(--his); border-radius: 9px; background: var(--tile); padding: 8px 9px; }
+.hf-doc-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 7px; margin-bottom: 5px; }
+.hf-doc-h b { font-size: 10.5px; font-weight: 900; }
+.hf-doc-h span { font-size: 8.5px; font-weight: 800; color: var(--muted); }
+.hf-doc-b { font-size: 10px; line-height: 1.65; color: var(--sub); }
+.hf-doc-b mark { background: color-mix(in srgb, var(--his) 24%, transparent); color: var(--text); font-weight: 800; padding: 0 2px; border-radius: 3px; }
