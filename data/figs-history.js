@@ -68,11 +68,11 @@
   window.HUB_FIG['hi-amend'] = {
     t: '헌법 개정 계보 (1948~1987)',
     tag: '도표',
-    html: `<div class="hf-tblwrap"><table class="hf-tbl">
-      <thead><tr><th>연도</th><th>개헌</th><th>대통령 선출</th><th>임기</th><th>핵심</th></tr></thead>
-      <tbody>${AMENDS.map((r, i) => `<tr class="${r[0] === '1972' || r[0] === '1987' ? 'hf-hi' : ''}"><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td></tr>`).join('')}</tbody>
-    </table></div>
-    <div class="hf-cap">선출 방식은 간선 → 직선(52) → 간선(60) → 직선(62) → … → 직선(87)로 바뀐다. 임기 6·7·5를 구분.</div>`
+    html: `<div class="hf-am">${AMENDS.map((r) => `<div class="hf-amrow${r[0] === '1972' || r[0] === '1987' ? ' hi' : ''}">
+      <div class="hf-amh"><b>${r[0]}</b><span>${r[1]}</span></div>
+      <div class="hf-amb"><em>${r[2]} · ${r[3]}</em>${r[4]}</div>
+    </div>`).join('')}</div>
+    <div class="hf-cap">선출 방식은 간선 → 직선(52) → 간선(60) → 직선(62) → … → 직선(87). 임기 6·7·5를 구분한다.</div>`
   };
 
   /* ---------- 4. 민주화 4대 사건 ---------- */

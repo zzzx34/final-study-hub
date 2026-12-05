@@ -1248,3 +1248,14 @@ nav.bottom { grid-template-columns: repeat(5, 1fr); }
   .tl-t { font-size: 12px; }
   .mock-subj { gap: 5px; }
 }
+
+/* 개헌 계보 세로 목록 */
+.hf-am { display: grid; gap: 4px; }
+.hf-amrow { display: grid; grid-template-columns: 92px 1fr; gap: 8px; align-items: baseline; border: 1px solid var(--border); border-radius: 9px; padding: 6px 8px; background: var(--card); }
+.hf-amrow.hi { border-color: color-mix(in srgb, var(--his) 45%, var(--border)); background: color-mix(in srgb, var(--his) 8%, var(--card)); }
+.hf-amh { display: flex; align-items: baseline; gap: 5px; }
+.hf-amh b { font-size: 11.5px; font-weight: 900; color: var(--his); font-variant-numeric: tabular-nums; }
+.hf-amh span { font-size: 9.5px; font-weight: 900; }
+.hf-amb { display: flex; flex-wrap: wrap; gap: 2px 7px; font-size: 9.6px; line-height: 1.45; color: var(--sub); }
+.hf-amb em { font-style: normal; font-weight: 900; color: var(--text); }
+@media (max-width: 360px) { .hf-amrow { grid-template-columns: 84px 1fr; } }
