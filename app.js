@@ -1373,17 +1373,18 @@
     const meta = mockMeta();
     const answered = Object.keys(MOCK.answers).length;
     const pts = examPts(r);
-    const units = [];
-    r.qs.forEach((q) => { const h = findUnit(q.u); if (h && units.indexOf(h.unit.no + ' ' + h.unit.title) < 0) units.push(h.unit.no + ' ' + h.unit.title); });
+    const unitNos = [];
+    r.qs.forEach((q) => { const h = findUnit(q.u); if (h && unitNos.indexOf(h.unit.no) < 0) unitNos.push(h.unit.no); });
+    const scope = unitNos.length ? `${unitNos.join(' · ')} (${unitNos.length}개 소단원)` : '전 단원';
     box.innerHTML = `<div class="paper">
       <div class="pp-head">
-        <div class="pp-top"><span>2025학년도 2학기 2차 지필평가 예상 문제</span><span class="pp-round">${MOCK.no}회차</span></div>
+        <div class="pp-top"><span>2026학년도 2학기 2차 지필평가 예상 문제</span><span class="pp-round">${MOCK.no}회차</span></div>
         <div class="pp-title">${esc(meta.name)}</div>
         <div class="pp-sub">${esc(String(r.title || '').replace(/^\d+회차\s*·\s*/, ''))}</div>
         <table class="pp-info">
           <tbody>
             <tr><th>문항</th><td>선택형 ${r.qs.length}문항</td><th>배점</th><td>${pts ? pts.toFixed(1) + '점' : '문항별 표시 없음'}</td></tr>
-            <tr><th>범위</th><td colspan="3">${esc(meta.name)} ${units.length >= 6 ? '전 단원' : units.join(' · ')}</td></tr>
+            <tr><th>범위</th><td colspan="3">${esc(meta.name)} ${esc(scope)}</td></tr>
           </tbody>
         </table>
         <div class="pp-dir">※ 답안은 각 문항의 <b>①~⑤</b>를 눌러 표시합니다. 배점은 문항 끝 [ ] 안에 적혀 있습니다. 아래 <b>답안</b>을 눌러 문항으로 바로 이동할 수 있습니다.</div>
