@@ -8,30 +8,30 @@
   window.HUB_FIG = window.HUB_FIG || {};
 
   /* ---------- 1. 6·25 전개 개략도 ---------- */
-  const PEN = 'M126,18 C146,24 150,44 156,62 C162,80 176,92 180,112 C184,132 172,148 176,164 C180,180 170,194 166,210 C162,226 154,240 146,256 C138,272 130,286 126,304 C122,286 112,272 104,256 C96,240 88,226 84,210 C80,194 72,180 76,164 C80,148 68,132 72,112 C76,92 90,80 96,62 C102,44 106,24 126,18 Z';
-  const city = (x, y, n, anchor) => `<circle cx="${x}" cy="${y}" r="2.6" fill="var(--text)"></circle><text x="${x + (anchor === 'l' ? -5 : 5)}" y="${y + 3}" font-size="8" font-weight="800" fill="var(--sub)" text-anchor="${anchor === 'l' ? 'end' : 'start'}">${n}</text>`;
+  const PEN = 'M150,18 C170,24 174,44 180,62 C186,80 200,92 204,112 C208,132 196,148 200,164 C204,180 194,194 190,210 C186,226 178,240 170,256 C162,272 154,286 150,304 C146,286 136,272 128,256 C120,240 112,226 108,210 C104,194 96,180 100,164 C104,148 92,132 96,112 C100,92 114,80 120,62 C126,44 130,24 150,18 Z';
+  const city = (x, y, n, anchor) => `<circle cx="${x}" cy="${y}" r="2.4" fill="var(--text)"></circle><text x="${x + (anchor === 'l' ? -5 : 5)}" y="${y + 3}" font-size="7.6" font-weight="800" fill="var(--sub)" text-anchor="${anchor === 'l' ? 'end' : 'start'}" stroke="var(--card)" stroke-width="2.2" paint-order="stroke">${n}</text>`;
   window.HUB_FIG['hi-625map'] = {
     t: '6·25 전쟁 전개 개략도',
     tag: '지도',
-    html: `<div class="hf-map"><svg viewBox="0 0 260 330" role="img" aria-label="6·25 전쟁 전개 개략도">
+    html: `<div class="hf-map"><svg viewBox="0 0 300 340" role="img" aria-label="6·25 전쟁 전개 개략도">
       <path d="${PEN}" fill="var(--tile)" stroke="var(--border)" stroke-width="1.4"></path>
-      <line x1="66" y1="160" x2="184" y2="160" stroke="var(--warn)" stroke-width="1.6" stroke-dasharray="4 3"></line>
-      <text x="186" y="157" font-size="8" font-weight="900" fill="var(--warn)">38°</text>
+      <line x1="88" y1="160" x2="212" y2="160" stroke="var(--warn)" stroke-width="1.4" stroke-dasharray="4 3"></line>
+      <text x="84" y="157" font-size="8" font-weight="900" fill="var(--warn)" text-anchor="end" stroke="var(--card)" stroke-width="2.2" paint-order="stroke">38°</text>
       <defs>
         <marker id="ar-r" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 z" fill="#dc2626"></path></marker>
         <marker id="ar-b" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 z" fill="#2563eb"></path></marker>
         <marker id="ar-o" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 z" fill="#ea580c"></path></marker>
       </defs>
-      <path d="M126,48 L126,150" stroke="#dc2626" stroke-width="2.6" marker-end="url(#ar-r)"></path>
-      <text x="132" y="100" font-size="8.2" font-weight="900" fill="#dc2626">① 북한 남침</text>
-      <path d="M96,196 L118,178" stroke="#2563eb" stroke-width="2.6" marker-end="url(#ar-b)"></path>
-      <text x="52" y="200" font-size="8.2" font-weight="900" fill="#2563eb">② 인천 상륙</text>
-      <path d="M126,150 L126,64" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="5 3" marker-end="url(#ar-b)"></path>
-      <text x="132" y="60" font-size="8.2" font-weight="900" fill="#2563eb">③ 북진</text>
-      <path d="M126,14 L126,44" stroke="#ea580c" stroke-width="2.6" marker-end="url(#ar-o)"></path>
-      <text x="132" y="24" font-size="8.2" font-weight="900" fill="#ea580c">④ 중국군</text>
-      ${city(118, 62, '신의주', 'l')}${city(112, 92, '평양', 'l')}${city(120, 146, '서울', 'l')}${city(104, 152, '인천', 'l')}${city(128, 196, '대전')}${city(138, 262, '부산')}${city(146, 60, '흥남')}
-      <text x="126" y="322" font-size="8" font-weight="800" fill="var(--muted)" text-anchor="middle">개략도 · 실제 지형과 다름</text>
+      <path d="M150,58 L150,150" stroke="#dc2626" stroke-width="2.6" marker-end="url(#ar-r)"></path>
+      <path d="M150,152 L150,66" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="5 3" marker-end="url(#ar-b)"></path>
+      <path d="M120,197 L137,181" stroke="#2563eb" stroke-width="2.6" marker-end="url(#ar-b)"></path>
+      <path d="M150,4 L150,42" stroke="#ea580c" stroke-width="2.6" marker-end="url(#ar-o)"></path>
+      <text x="104" y="122" font-size="8.2" font-weight="900" fill="#dc2626" text-anchor="end" stroke="var(--card)" stroke-width="2.4" paint-order="stroke">① 북한 남침</text>
+      <text x="157" y="112" font-size="8.2" font-weight="900" fill="#2563eb" text-anchor="start" stroke="var(--card)" stroke-width="2.4" paint-order="stroke">③ 북진</text>
+      <text x="50" y="201" font-size="8.2" font-weight="900" fill="#2563eb" text-anchor="start" stroke="var(--card)" stroke-width="2.4" paint-order="stroke">② 인천 상륙</text>
+      <text x="157" y="28" font-size="8.2" font-weight="900" fill="#ea580c" text-anchor="start" stroke="var(--card)" stroke-width="2.4" paint-order="stroke">④ 중국군</text>
+      ${city(140, 62, '신의주', 'l')}${city(131, 92, '평양', 'l')}${city(172, 64, '흥남')}${city(141, 146, '서울')}${city(124, 153, '인천', 'l')}${city(153, 198, '대전')}${city(163, 262, '부산')}
+      <text x="150" y="326" font-size="8" font-weight="800" fill="var(--muted)" text-anchor="middle">개략도 · 실제 지형과 다름</text>
     </svg></div>
     <div class="hf-cap">① 1950.6.25 남침 → ② 9.15 인천 상륙 → ③ 압록강까지 북진 → ④ 10월 중국군 개입 → 1951.1.4 후퇴 → 1953.7.27 정전</div>`
   };
