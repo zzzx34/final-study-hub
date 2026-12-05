@@ -926,7 +926,7 @@ html[data-theme="mono"] {
 .mp-t { font-size: 12px; font-weight: 900; letter-spacing: -.01em; }
 .mp-tag { font-size: 9.5px; font-weight: 900; color: var(--accent-text); background: var(--accent-soft); border-radius: 999px; padding: 2px 7px; }
 .mp-canvas { background: var(--mp-sea); display: flex; justify-content: center; }
-.mp-canvas svg { width: 100%; max-width: 540px; height: auto; display: block; }
+.mp-canvas svg { width: 100%; max-width: 480px; height: auto; display: block; }
 .mp-sea { fill: var(--mp-sea); }
 .mp-ct { fill: var(--mp-land); stroke: var(--mp-line); stroke-width: .7; }
 .mp-hl { fill: var(--mp-hl); }

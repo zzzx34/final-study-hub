@@ -4,6 +4,8 @@
    ========================================================================== */
 (function () {
   'use strict';
+  window.HUB_ERRORS = window.HUB_ERRORS || [];
+  window.addEventListener('error', function (e) { window.HUB_ERRORS.push(String((e && e.message) || e)); });
 
   const SUBJECTS = window.HUB_SUBJECTS || [];
   const UIMAP = window.HUB_UI || {};
