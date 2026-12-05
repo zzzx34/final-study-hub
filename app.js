@@ -466,7 +466,8 @@
       teaser.innerHTML = MOCK_SUBJECTS.map((s) => {
         const rounds = mockData(s.id).rounds || [];
         const scores = rounds.map((r) => mockBestOf(s.id, r.no)).filter(Boolean);
-        const bestPct = scores.length ? Math.max.apply(null, scores.map((b) => Math.round(b.correct / b.total * 100))) : null;
+        const pctOf = (b) => Math.round((Number.isFinite(b.score) && b.pts ? b.score / b.pts : b.correct / b.total) * 100);
+        const bestPct = scores.length ? Math.max.apply(null, scores.map(pctOf)) : null;
         return `<div class="mt-block">
           <button type="button" class="mock-teaser" data-gomock="${s.id}">
             <span class="mt-ic">${s.emoji}</span>
@@ -478,7 +479,7 @@
           </button>
           <div class="mt-chips">${rounds.map((r) => {
             const b = mockBestOf(s.id, r.no);
-            return `<span class="mt-chip${b ? ' on' : ''}">${r.no}회${b ? ' ' + Math.round(b.correct / b.total * 100) + '점' : ''}</span>`;
+            return `<span class="mt-chip${b ? ' on' : ''}">${r.no}회${b ? ' ' + Math.round((Number.isFinite(b.score) && b.pts ? b.score / b.pts : b.correct / b.total) * 100) + '점' : ''}</span>`;
           }).join('')}</div>
         </div>`;
       }).join('');
@@ -1258,7 +1259,8 @@
     if (!box) return;
     const totalQ = rounds.reduce((a, r) => a + r.qs.length, 0);
     const doneN = rounds.filter((r) => mockBest(r.no)).length;
-    const avg = rounds.filter((r) => mockBest(r.no)).map((r) => Math.round(mockBest(r.no).correct / mockBest(r.no).total * 100));
+    const pctOf = (b) => Math.round((Number.isFinite(b.score) && b.pts ? b.score / b.pts : b.correct / b.total) * 100);
+    const avg = rounds.filter((r) => mockBest(r.no)).map((r) => pctOf(mockBest(r.no)));
     const meta = mockMeta();
     box.innerHTML = `<div class="mock-subj" id="mockSubj">${MOCK_SUBJECTS.map((s) => {
       const rs = (mockData(s.id).rounds || []);
@@ -1285,7 +1287,7 @@
       </div>
       <div class="mock-list">${rounds.map((r) => {
         const best = mockBest(r.no);
-        const pct = best ? Math.round(best.correct / best.total * 100) : 0;
+        const pct = best ? Math.round((Number.isFinite(best.score) && best.pts ? best.score / best.pts : best.correct / best.total) * 100) : 0;
         return `<div class="mock-card">
           <div class="row" style="justify-content:space-between;align-items:flex-start;gap:8px">
             <div class="grow">
@@ -1427,10 +1429,16 @@
     if (!r) return;
     const unanswered = r.qs.length - Object.keys(MOCK.answers).length;
     if (unanswered > 0 && !confirm(unanswered + '문항이 비어 있어요. 그래도 채점할까요?')) return;
-    let correct = 0;
-    r.qs.forEach((q, i) => { if (MOCK.answers[i] === q.ans) correct++; });
+    let correct = 0, score = 0, ptsSum = 0;
+    r.qs.forEach((q, i) => {
+      const w = Number(q.pts) || 0;
+      ptsSum += w;
+      if (MOCK.answers[i] === q.ans) { correct++; score += w; }
+    });
+    if (!ptsSum) { score = correct; ptsSum = r.qs.length; }
     const prev = mockBest(MOCK.no);
-    if (!prev || correct > prev.correct) state.mock[MOCK_SID + ':' + MOCK.no] = { correct, total: r.qs.length, at: Date.now() };
+    const prevScore = prev ? (Number.isFinite(prev.score) ? prev.score : prev.correct) : -1;
+    if (!prev || score > prevScore) state.mock[MOCK_SID + ':' + MOCK.no] = { correct, total: r.qs.length, score, pts: ptsSum, at: Date.now() };
     save();
     MOCK.done = true;
     renderExamResult(r);
@@ -1449,7 +1457,9 @@
       byUnit[u] = byUnit[u] || { n: 0, c: 0 };
       byUnit[u].n++; if (ok) byUnit[u].c++;
     });
-    const pct = Math.round(correct / r.qs.length * 100);
+    const ptsSum = r.qs.reduce((a, q) => a + (Number(q.pts) || 0), 0);
+    const score = r.qs.reduce((a, q, i) => a + (MOCK.answers[i] === q.ans ? (Number(q.pts) || 0) : 0), 0);
+    const pct = Math.round((ptsSum ? score / ptsSum : correct / r.qs.length) * 100);
     const best = mockBest(MOCK.no);
     const rows = Object.keys(byUnit).map((uid) => {
       const x = byUnit[uid]; const p = Math.round(x.c / x.n * 100);
@@ -1459,9 +1469,10 @@
     const wrong = r.qs.map((q, i) => ({ q, i, mine: MOCK.answers[i] })).filter((x) => x.mine !== x.q.ans);
     box.innerHTML = `<div class="ex-result ${pactClass(pct)}">
         <div class="tiny" style="opacity:.8;font-weight:900">${MOCK.no}회차 결과</div>
-        <div class="ex-score"><b>${correct}</b><span>/ ${r.qs.length}</span><em>${pct}점</em></div>
+        <div class="ex-score"><b>${ptsSum ? score.toFixed(1) : correct}</b><span>/ ${ptsSum ? 100 : r.qs.length}</span><em>${pct}점</em></div>
         <div class="small" style="margin-top:4px;font-weight:800">${pct >= 90 ? '이 정도면 시험장에서 안정권이에요!' : pct >= 70 ? '틀린 문항의 해설만 확인하면 1등급권입니다.' : pct >= 50 ? '개념 확인 문제부터 다시 훑어보세요.' : '기초 개념 → 도식 순서로 다시 잡고 오세요.'}</div>
-        ${best && best.correct > correct ? `<div class="tiny" style="margin-top:4px;opacity:.85">최고 기록 ${best.correct}/${best.total}</div>` : ''}
+        <div class="tiny" style="margin-top:4px;opacity:.85">맞힌 문항 ${correct}/${r.qs.length}</div>
+        ${best && (Number.isFinite(best.score) ? best.score : best.correct) > (ptsSum ? score : correct) ? `<div class="tiny" style="margin-top:2px;opacity:.85">최고 기록 ${Number.isFinite(best.score) ? best.score.toFixed(1) : best.correct}점</div>` : ''}
       </div>
       <div class="section-title"><h2>소단원별 결과</h2><span>${Object.keys(byUnit).length}개 단원</span></div>
       <div class="ex-ubox">${rows}</div>
