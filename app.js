@@ -526,7 +526,7 @@
       ${u.srcNote ? `<div class="tiny muted src-note">📘 ${esc(u.srcNote)}</div>` : ''}`;
 
     // 기초 개념 — 초압축 스캔 카드 (같은 이름의 용어·포인트는 한 번만)
-    const nkey = (x) => String(x || '').replace(/[\s·.,:;!?'"“”‘’()\[\]~\-]/g, '');
+    const nkey = (x) => String(x || '').replace(/[^0-9A-Za-z가-힣]/g, '');
     const uniqTerms = (u.terms || []).filter((t, i, arr) => arr.findIndex((x) => nkey(x.t) === nkey(t.t)) === i);
     const uniqPoints = (u.points || []).filter((t, i, arr) => arr.findIndex((x) => nkey(x) === nkey(t)) === i);
     const keys = uniqTerms.map((t, i) => {
