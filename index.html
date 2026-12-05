@@ -9,10 +9,10 @@
   <meta name="apple-mobile-web-app-title" content="기말학습">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <meta id="metaThemeColor" name="theme-color" content="#f2f2f7">
-  <meta name="description" content="2학기 2차 정기시험 4과목 + 배구·산과 염기 암기 시각 학습 허브">
-  <title>기말 학습 허브 · 4과목 + 배구 암기</title>
+  <meta name="description" content="2학기 2차 정기시험 5과목 시각 학습 허브 · 통합사회2 예상 모의고사 5회차">
+  <title>기말 학습 허브 · 5과목 + 통합사회2 모의고사</title>
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-  <link rel="stylesheet" href="app.css?v=20261129b">
+  <link rel="stylesheet" href="app.css?v=20261205a">
 </head>
 <body>
   <header class="app-header">
@@ -56,6 +56,9 @@
 
       <div class="section-title"><h2>이어서 학습</h2><span>최근 소단원</span></div>
       <div id="continueCard"></div>
+
+      <div class="section-title"><h2>통합사회2 예상 모의고사</h2><span>5회차 · 125문항</span></div>
+      <div id="mockTeaser"></div>
 
       <div class="section-title"><h2>과목 선택</h2><span id="subjectCountLabel">5과목</span></div>
       <div class="subject-grid" id="subjectGrid"></div>
@@ -102,6 +105,17 @@
       <div style="height:16px"></div>
     </section>
 
+    <!-- 모의고사 -->
+    <section id="view-mock" class="hidden">
+      <div id="mockList"></div>
+      <div style="height:8px"></div>
+    </section>
+
+    <!-- 모의고사 풀이 -->
+    <section id="view-exam" class="hidden">
+      <div id="examBody"></div>
+    </section>
+
     <!-- 진도 -->
     <section id="view-progress" class="hidden">
       <div class="card">
@@ -124,33 +138,43 @@
 
   <nav class="bottom">
     <button type="button" data-nav="home" class="on"><span class="ico">🏠</span>홈</button>
+    <button type="button" data-nav="mock"><span class="ico">📝</span>모의고사</button>
     <button type="button" data-nav="progress"><span class="ico">📈</span>진도</button>
     <a href="https://zzzx34.github.io/study-timetable/"><span class="ico">🗓</span>시간표</a>
   </nav>
 
   <div class="toast" id="toast"></div>
 
-  <script src="data/meta.js?v=20261129b"></script>
-  <script src="data/visuals.js?v=20261129b"></script>
-  <script src="data/formulas.js?v=20261129b"></script>
-  <script src="data/social.js?v=20261129b"></script>
-  <script src="data/science.js?v=20261129b"></script>
-  <script src="data/korean.js?v=20261129b"></script>
-  <script src="data/history.js?v=20261129b"></script>
-  <script src="data/q-social.js?v=20261129b"></script>
-  <script src="data/q-science.js?v=20261129b"></script>
-  <script src="data/q-korean.js?v=20261129b"></script>
-  <script src="data/q-history.js?v=20261129b"></script>
-  <script src="data/boost-social.js?v=20261129b"></script>
-  <script src="data/boost-science.js?v=20261129b"></script>
-  <script src="data/boost-korean.js?v=20261129b"></script>
-  <script src="data/boost-history.js?v=20261129b"></script>
-  <script src="data/boost-apply.js?v=20261129b"></script>
-  <script src="data/pe.js?v=20261129b"></script>
-  <script src="data/pe-ui.js?v=20261129b"></script>
-  <script src="data/act-science.js?v=20261129b"></script>
-  <script src="scene.js?v=20261129b"></script>
-  <script src="data/pe-scenes.js?v=20261129b"></script>
-  <script src="app.js?v=20261129b"></script>
+  <script src="data/meta.js?v=20261205a"></script>
+  <script src="data/visuals.js?v=20261205a"></script>
+  <script src="data/maps.js?v=20261205a"></script>
+  <script src="data/figs-social.js?v=20261205a"></script>
+  <script src="data/formulas.js?v=20261205a"></script>
+  <script src="data/social.js?v=20261205a"></script>
+  <script src="data/science.js?v=20261205a"></script>
+  <script src="data/korean.js?v=20261205a"></script>
+  <script src="data/history.js?v=20261205a"></script>
+  <script src="data/q-social.js?v=20261205a"></script>
+  <script src="data/q-science.js?v=20261205a"></script>
+  <script src="data/q-korean.js?v=20261205a"></script>
+  <script src="data/q-history.js?v=20261205a"></script>
+  <script src="data/boost-social.js?v=20261205a"></script>
+  <script src="data/boost-science.js?v=20261205a"></script>
+  <script src="data/boost-korean.js?v=20261205a"></script>
+  <script src="data/boost-history.js?v=20261205a"></script>
+  <script src="data/boost-apply.js?v=20261205a"></script>
+  <script src="data/social-deep.js?v=20261205a"></script>
+  <script src="data/social-deep-apply.js?v=20261205a"></script>
+  <script src="data/mock-social-1.js?v=20261205a"></script>
+  <script src="data/mock-social-2.js?v=20261205a"></script>
+  <script src="data/mock-social-3.js?v=20261205a"></script>
+  <script src="data/mock-social-4.js?v=20261205a"></script>
+  <script src="data/mock-social-5.js?v=20261205a"></script>
+  <script src="data/pe.js?v=20261205a"></script>
+  <script src="data/pe-ui.js?v=20261205a"></script>
+  <script src="data/act-science.js?v=20261205a"></script>
+  <script src="scene.js?v=20261205a"></script>
+  <script src="data/pe-scenes.js?v=20261205a"></script>
+  <script src="app.js?v=20261205a"></script>
 </body>
 </html>

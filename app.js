@@ -13,7 +13,7 @@
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 
   /* ----------------------------- 상태 ----------------------------- */
-  const defaultState = { theme: 'light', done: {}, quiz: {}, wrong: {}, memo: {}, lastUnit: null, lastSubject: null, lastTab: 'basic' };
+  const defaultState = { theme: 'light', done: {}, quiz: {}, wrong: {}, memo: {}, mock: {}, lastUnit: null, lastSubject: null, lastTab: 'basic' };
   let state = load();
   function load() {
     try {
@@ -21,7 +21,7 @@
       if (!raw) return Object.assign({}, defaultState);
       const p = JSON.parse(raw);
       return Object.assign({}, defaultState, p, {
-        done: p.done || {}, quiz: p.quiz || {}, wrong: p.wrong || {}, memo: p.memo || {}
+        done: p.done || {}, quiz: p.quiz || {}, wrong: p.wrong || {}, memo: p.memo || {}, mock: p.mock || {}
       });
     } catch (e) { return Object.assign({}, defaultState); }
   }
@@ -144,11 +144,12 @@
     $('#unitTabs').classList.toggle('hidden', route.view !== 'unit');
     const ne = nearestExam();
     $('#headerDday').textContent = ne ? ddayText(ne.s.examISO) : 'D-DAY';
-    $$('nav.bottom button[data-nav]').forEach((b) => b.classList.toggle('on', b.dataset.nav === (route.view === 'unit' || route.view === 'subject' ? 'home' : route.view)));
+    const navOn = route.view === 'unit' || route.view === 'subject' ? 'home' : (route.view === 'exam' ? 'mock' : route.view);
+    $$('nav.bottom button[data-nav]').forEach((b) => b.classList.toggle('on', b.dataset.nav === navOn));
     syncHeaderHeight();
   }
   function showView(name) {
-    ['home', 'subject', 'unit', 'progress'].forEach((v) => {
+    ['home', 'subject', 'unit', 'progress', 'mock', 'exam'].forEach((v) => {
       const el = $('#view-' + v);
       if (el) el.classList.toggle('hidden', v !== name);
     });
@@ -329,6 +330,26 @@
       }
     }
 
+    // 모의고사 안내
+    const teaser = $('#mockTeaser');
+    if (teaser) {
+      const rounds = mockData().rounds || [];
+      const scores = rounds.map((r) => mockBest(r.no)).filter(Boolean);
+      const bestPct = scores.length ? Math.max.apply(null, scores.map((b) => Math.round(b.correct / b.total * 100))) : null;
+      teaser.innerHTML = `<button type="button" class="mock-teaser" data-gomock>
+        <span class="mt-ic">📝</span>
+        <span class="grow" style="text-align:left">
+          <b>통합사회2 예상 ${rounds.length}회차</b>
+          <span class="mt-s">회차당 25문항 · 지도·도표 킬러 포함</span>
+        </span>
+        <span class="mt-r">${bestPct !== null ? bestPct + '점' : '시작'}</span>
+      </button>
+      <div class="mt-chips">${rounds.map((r) => {
+        const b = mockBest(r.no);
+        return `<span class="mt-chip${b ? ' on' : ''}">${r.no}회 ${b ? Math.round(b.correct / b.total * 100) + '점' : '·'}</span>`;
+      }).join('')}</div>`;
+    }
+
     // 과목 카드
     const grid = $('#subjectGrid');
     if (grid) {
@@ -371,7 +392,10 @@
         <span class="muted">퀴즈 ${st.quizCount ? '<b style="color:var(--text)">' + st.acc + '%</b>' : '미응시'}</span>
         <span class="strong" style="color:${sub.color}">${st.pct}%</span>
       </div>
-    </div>`;
+    </div>` +
+      (sub.id === 'social' ? `<button type="button" class="subj-mock" data-gomock>
+        <span class="sm-ic">📝</span><span class="grow">통합사회2 예상 모의고사 <b>5회차 · 125문항</b></span><span class="sm-ar">›</span>
+      </button>` : '');
 
     $('#subjectUnitCount').textContent = st.total + '개 · ' + ddayText(sub.examISO);
     $('#unitList').innerHTML = sub.units.map((u, i) => {
@@ -422,6 +446,58 @@
       '</div>';
   }
 
+  /* ----------------------------- 도해·지도 그림 -----------------------------
+     지도(data/maps.js)는 A~E 글자만 보여 주고 이름은 탭해서 연다. 시험에서는
+     글자만으로 위치를 잡아야 하므로 기본은 가린 상태로 둔다. */
+  function figHTML(id) {
+    if (!id) return '';
+    const m = (window.HUB_MAPFIG || {})[id];
+    if (m) {
+      const keys = (m.zoneNames || []).map((z) => `<span><b>${esc(z.k)}</b> ${esc(z.v)}</span>`).join('');
+      return `<figure class="mp-fig" data-mpfig="${esc(id)}">
+        <div class="mp-head"><span class="mp-t">${esc(m.t)}</span><span class="mp-tag">${esc(m.tag || '지도')}</span></div>
+        <div class="mp-canvas">${m.svg}</div>
+        ${keys ? `<div class="mp-keys">${keys}</div>` : ''}
+        ${m.legend ? `<div class="mp-legend">${m.legend}</div>` : ''}
+        ${m.note ? `<div class="mp-note">${fmt(m.note)}</div>` : ''}
+        <button type="button" class="mp-btn" data-mpnames>지도에 이름 표시</button>
+      </figure>`;
+    }
+    const f = (window.HUB_FIG || {})[id];
+    if (f) return `<figure class="hf-fig"><div class="hf-t"><span>${esc(f.t)}</span><span class="hf-tag">${esc(f.tag || '도표')}</span></div>${f.html}</figure>`;
+    return '';
+  }
+
+  /* ----------------------------- 개념별 확인 문제 -----------------------------
+     용어 카드로 개념을 익힌 직후 한 줄 확인 문제로 바로 점검한다. */
+  const CHK = { uid: null, picked: {} };
+  function renderChecks(u) {
+    const list = u.checks || [];
+    if (!list.length) return '';
+    const picked = CHK.uid === u.id ? CHK.picked : {};
+    const rightN = list.filter((c, i) => picked[i] === true).length;
+    const cards = list.map((c, i) => {
+      const p = picked[i];
+      const btns = c.ox
+        ? `<div class="chk-ox"><button type="button" class="chk-b" data-chk="${i}" data-v="O">O</button><button type="button" class="chk-b" data-chk="${i}" data-v="X">X</button></div>`
+        : `<div class="chk-opts">${(c.opts || []).map((o, oi) => `<button type="button" class="chk-b" data-chk="${i}" data-v="${oi}"><i>${'①②③④⑤'[oi] || '-'}</i>${fmt(o)}</button>`).join('')}</div>`;
+      const cls = p === undefined ? '' : (p ? ' ok' : ' no');
+      return `<div class="chk${cls}">
+        <div class="chk-h"><span class="chk-n">${i + 1}</span><span class="chk-c">${esc(c.c)}</span></div>
+        <div class="chk-q">${fmt(c.q)}</div>${btns}
+        ${p === undefined ? '' : `<div class="chk-fb">${p ? '⭕ 맞았어요' : '❌ 한 번 더'} — ${fmt(c.exp || '')}</div>`}
+      </div>`;
+    }).join('');
+    return `<div id="chkBox"><div class="blk-head"><h3>개념별 확인 문제</h3><span>${list.length}개 · 탭해서 바로 채점${rightN ? ' · ' + rightN + '개 정답' : ''}</span></div>
+      <div class="chk-list">${cards}</div></div>`;
+  }
+  function refreshChecks() {
+    const hit = route.view === 'unit' ? findUnit(route.uid) : null;
+    const box = $('#chkBox');
+    if (!box || !hit) return;
+    box.outerHTML = renderChecks(hit.unit);
+  }
+
   function termShort(t, ui, i) {
     if (ui && ui.keys && ui.keys[i]) return ui.keys[i];
     const d = String(t.d || '').replace(/\*\*/g, '');
@@ -470,6 +546,7 @@
        <div class="pt-list">${pts}</div>
        <button type="button" class="btn btn-ghost full" id="ptAllBtn">📄 원문 포인트 전체 보기</button>
        <div class="pt-full hidden" id="ptFull"><ul class="kp">${fullPts}</ul></div>
+       ${renderChecks(u)}
        <button type="button" class="vis-cta" id="goVisual"><span class="vc-ic">🖼</span><span class="grow" style="text-align:left"><b>시각 도식으로 한눈에</b><span class="vc-sub">그림 ${((ui && ui.scenes) || []).length}개 · 구조부터 잡기</span></span><span class="vc-ar">›</span></button>`;
 
     // 시각 도식 — SVG 장면
@@ -477,7 +554,8 @@
     const vis = scenes.length
       ? scenes.map(sceneHTML).join('')
       : (u.visuals || []).map((v) => renderVisual(v)).join('');
-    $('#tab-visual').innerHTML = (vis || '<div class="empty">시각 자료 준비 중</div>') +
+    const figs = (u.figs || []).map(figHTML).join('');
+    $('#tab-visual').innerHTML = figs + (vis ? '<div class="blk-head"><h3>개념 도식</h3><span>말로 설명하기 연습</span></div>' + vis : '') +
       '<div class="vis-hint">그림을 덮고 스스로 다시 그려 보세요</div>';
 
     // 심화·함정 — ❌ vs ⭕ 대비 칩
@@ -987,6 +1065,166 @@
     drawCards();
   }
 
+  /* ----------------------------- 모의고사 ----------------------------- */
+  const MOCK = { no: 0, i: 0, answers: {}, done: false };
+  const SUBJ_MOCK = 'social';
+  function mockData() { return (window.HUB_MOCK || {})[SUBJ_MOCK] || { rounds: [] }; }
+  function mockRound(no) { return (mockData().rounds || []).find((r) => r.no === no); }
+  function mockBest(no) { return (state.mock || {})[no]; }
+  function unitNoOf(uid) { const hit = findUnit(uid); return hit ? hit.unit.no : ''; }
+
+  function goMock(push) {
+    route = { view: 'mock' };
+    showView('mock');
+    setHeader('통합사회2 모의고사', '5회차 · 125문항 · 지도 포함', false);
+    renderMockList();
+    if (push) history.pushState({ v: 'mock' }, '');
+  }
+
+  function renderMockList() {
+    const rounds = mockData().rounds || [];
+    const box = $('#mockList');
+    if (!box) return;
+    const totalQ = rounds.reduce((a, r) => a + r.qs.length, 0);
+    const doneN = rounds.filter((r) => mockBest(r.no)).length;
+    const avg = rounds.filter((r) => mockBest(r.no)).map((r) => Math.round(mockBest(r.no).correct / mockBest(r.no).total * 100));
+    box.innerHTML = `<div class="mock-hero">
+        <div class="row" style="justify-content:space-between;align-items:flex-start;gap:10px">
+          <div>
+            <div class="tiny" style="font-weight:900;opacity:.72">예상 시험문제</div>
+            <div style="font-size:17px;font-weight:900;margin-top:2px">통합사회2 5회차</div>
+            <div class="tiny" style="opacity:.8;margin-top:4px">${rounds.length}회차 · ${totalQ}문항 · 지도·도표 킬러 포함</div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-size:22px;font-weight:900;line-height:1">${doneN}/${rounds.length}</div>
+            <div class="tiny" style="opacity:.75;font-weight:800">완료 회차</div>
+          </div>
+        </div>
+        ${avg.length ? `<div class="tiny" style="margin-top:9px;opacity:.85">평균 ${Math.round(avg.reduce((a, b) => a + b, 0) / avg.length)}점 · 최고 ${Math.max.apply(null, avg)}점</div>` : '<div class="tiny" style="margin-top:9px;opacity:.85">1회차부터 차례로 풀고, 틀린 문항은 해설로 확인하세요.</div>'}
+      </div>
+      <div class="mock-list">${rounds.map((r) => {
+        const best = mockBest(r.no);
+        const pct = best ? Math.round(best.correct / best.total * 100) : 0;
+        return `<div class="mock-card">
+          <div class="row" style="justify-content:space-between;align-items:flex-start;gap:8px">
+            <div class="grow">
+              <div class="mock-n">${r.no}회차</div>
+              <div class="mock-t">${esc(r.title.replace(/^\d+회차\s*·\s*/, ''))}</div>
+              <div class="tiny muted" style="margin-top:3px;line-height:1.45">${esc(r.note || '')}</div>
+            </div>
+            ${best ? `<div class="mock-score"><b>${best.correct}/${best.total}</b><span>${pct}점</span></div>` : '<span class="pill">미응시</span>'}
+          </div>
+          <div class="row" style="gap:7px;margin-top:9px">
+            <button type="button" class="btn btn-primary grow" data-exopen="${r.no}">${best ? '다시 풀기' : '시작하기'} · ${r.qs.length}문항</button>
+          </div>
+        </div>`;
+      }).join('')}</div>
+      <div class="mock-tip">지도 문항은 이름을 가린 채 A~E 글자만 보고 위치를 맞히는 연습입니다. 풀이 뒤 지도 아래 <b>지도에 이름 표시</b>로 확인하세요.</div>`;
+    $$('#mockList [data-exopen]').forEach((b) => b.addEventListener('click', () => openExam(+b.dataset.exopen, true)));
+  }
+
+  function openExam(no, push) {
+    const r = mockRound(no);
+    if (!r) return goMock();
+    MOCK.no = no; MOCK.i = 0; MOCK.answers = {}; MOCK.done = false;
+    route = { view: 'exam', no };
+    showView('exam');
+    setHeader(no + '회차 모의고사', r.qs.length + '문항 · 통합사회2', true);
+    renderExam();
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    if (push) history.pushState({ v: 'exam', no }, '');
+  }
+
+  function renderExam() {
+    const r = mockRound(MOCK.no);
+    const box = $('#examBody');
+    if (!r || !box) return;
+    if (MOCK.done) return renderExamResult(r);
+    const q = r.qs[MOCK.i];
+    const sel = MOCK.answers[MOCK.i];
+    const answered = Object.keys(MOCK.answers).length;
+    const opts = (q.opts || []).map((o, oi) =>
+      `<button type="button" class="ex-opt${sel === oi ? ' on' : ''}" data-ex="${oi}"><span class="ex-o">${'①②③④⑤'[oi] || '-'}</span><span>${fmt(o)}</span></button>`).join('');
+    box.innerHTML = `<div class="ex-top">
+        <div class="ex-bar"><i style="width:${((MOCK.i + 1) / r.qs.length * 100).toFixed(1)}%"></i></div>
+        <div class="ex-meta"><span><b>${MOCK.i + 1}</b> / ${r.qs.length}</span><span>${answered}문항 답함</span><button type="button" class="ex-quit" data-exquit>그만두기</button></div>
+      </div>
+      <div class="ex-card">
+        <div class="ex-qh"><span class="ex-no">${MOCK.i + 1}</span><span class="q-lv lv-${q.lv || 'real'}">${LV[q.lv || 'real']}</span>${unitNoOf(q.u) ? `<span class="ex-unit">${esc(unitNoOf(q.u))}</span>` : ''}</div>
+        ${q.fig ? figHTML(q.fig) : ''}
+        <div class="ex-q">${fmt(q.q)}</div>
+        <div class="ex-opts">${opts}</div>
+      </div>
+      <div class="ex-nav">
+        <button type="button" class="btn" data-exmove="-1" ${MOCK.i === 0 ? 'disabled' : ''}>‹ 이전</button>
+        ${MOCK.i === r.qs.length - 1
+          ? '<button type="button" class="btn btn-primary grow" data-exgrade>채점하기</button>'
+          : '<button type="button" class="btn btn-primary grow" data-exmove="1">다음 ›</button>'}
+      </div>
+      <div class="ex-grid" aria-label="문항 이동">${r.qs.map((_, i) =>
+        `<button type="button" class="ex-g${MOCK.answers[i] !== undefined ? ' on' : ''}${i === MOCK.i ? ' cur' : ''}" data-exjump="${i}">${i + 1}</button>`).join('')}</div>`;
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+
+  function gradeExam() {
+    const r = mockRound(MOCK.no);
+    if (!r) return;
+    const unanswered = r.qs.length - Object.keys(MOCK.answers).length;
+    if (unanswered > 0 && !confirm(unanswered + '문항이 비어 있어요. 그래도 채점할까요?')) return;
+    let correct = 0;
+    r.qs.forEach((q, i) => { if (MOCK.answers[i] === q.ans) correct++; });
+    const prev = mockBest(MOCK.no);
+    if (!prev || correct > prev.correct) state.mock[MOCK.no] = { correct, total: r.qs.length, at: Date.now() };
+    save();
+    MOCK.done = true;
+    renderExamResult(r);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+
+  function renderExamResult(r) {
+    const box = $('#examBody');
+    if (!box) return;
+    const byUnit = {};
+    let correct = 0;
+    r.qs.forEach((q, i) => {
+      const ok = MOCK.answers[i] === q.ans;
+      if (ok) correct++;
+      const u = q.u;
+      byUnit[u] = byUnit[u] || { n: 0, c: 0 };
+      byUnit[u].n++; if (ok) byUnit[u].c++;
+    });
+    const pct = Math.round(correct / r.qs.length * 100);
+    const best = mockBest(MOCK.no);
+    const rows = Object.keys(byUnit).map((uid) => {
+      const x = byUnit[uid]; const p = Math.round(x.c / x.n * 100);
+      const hit = findUnit(uid);
+      return `<div class="ex-urow"><span class="ex-un">${esc(hit ? hit.unit.no : uid)}</span><span class="ex-ubar"><i style="width:${p}%;${p >= 67 ? '' : 'background:var(--warn)'}"></i></span><span class="ex-uc">${x.c}/${x.n}</span></div>`;
+    }).join('');
+    const wrong = r.qs.map((q, i) => ({ q, i, mine: MOCK.answers[i] })).filter((x) => x.mine !== x.q.ans);
+    box.innerHTML = `<div class="ex-result ${pactClass(pct)}">
+        <div class="tiny" style="opacity:.8;font-weight:900">${MOCK.no}회차 결과</div>
+        <div class="ex-score"><b>${correct}</b><span>/ ${r.qs.length}</span><em>${pct}점</em></div>
+        <div class="small" style="margin-top:4px;font-weight:800">${pct >= 90 ? '이 정도면 시험장에서 안정권이에요!' : pct >= 70 ? '틀린 문항의 해설만 확인하면 1등급권입니다.' : pct >= 50 ? '개념 확인 문제부터 다시 훑어보세요.' : '기초 개념 → 도식 순서로 다시 잡고 오세요.'}</div>
+        ${best && best.correct > correct ? `<div class="tiny" style="margin-top:4px;opacity:.85">최고 기록 ${best.correct}/${best.total}</div>` : ''}
+      </div>
+      <div class="section-title"><h2>소단원별 결과</h2><span>8개 단원</span></div>
+      <div class="ex-ubox">${rows}</div>
+      <div class="section-title"><h2>틀린 문항 ${wrong.length}</h2><span>해설로 확인</span></div>
+      ${wrong.length ? wrong.map((x) => `<div class="ex-wrong">
+        <div class="ex-qh"><span class="ex-no">${x.i + 1}</span><span class="q-lv lv-${x.q.lv || 'real'}">${LV[x.q.lv || 'real']}</span>${unitNoOf(x.q.u) ? `<span class="ex-unit">${esc(unitNoOf(x.q.u))}</span>` : ''}</div>
+        ${x.q.fig ? figHTML(x.q.fig) : ''}
+        <div class="ex-q">${fmt(x.q.q)}</div>
+        <div class="ex-wrong-a"><span>내 답 ${x.mine === undefined ? '—' : ('①②③④⑤'[x.mine] || '')}</span><span class="ok">정답 ${'①②③④⑤'[x.q.ans]}</span></div>
+        <div class="ex-exp">${fmt(x.q.exp || '')}</div>
+      </div>`).join('') : '<div class="empty">전부 맞았어요 🎉</div>'}
+      <div class="row" style="gap:8px;margin-top:12px">
+        <button type="button" class="btn grow" data-exretry>다시 풀기</button>
+        <button type="button" class="btn btn-primary grow" data-exlist>회차 목록</button>
+      </div><div style="height:8px"></div>`;
+    window.HUB_LAST_MOCK = { no: MOCK.no, correct, total: r.qs.length };
+  }
+  function pactClass(p) { return p >= 80 ? 'good' : p >= 50 ? 'mid' : 'low'; }
+
   /* ----------------------------- 암기 모드 ----------------------------- */
   const MEMO = { uid: null, sub: null, u: null, i: 0, flip: false, pane: 'card', filter: 'all' };
 
@@ -1137,6 +1375,61 @@
 
   /* ----------------------------- 이벤트 ----------------------------- */
   document.addEventListener('click', (e) => {
+    /* 모의고사 풀이 */
+    const exQuit = e.target.closest('[data-exquit]');
+    if (exQuit) {
+      if (confirm('풀이를 그만두고 회차 목록으로 돌아갈까요? 지금까지 답한 내용은 저장되지 않습니다.')) goMock(true);
+      return;
+    }
+    const exOpt = e.target.closest('[data-ex]');
+    if (exOpt && route.view === 'exam' && !MOCK.done) {
+      MOCK.answers[MOCK.i] = +exOpt.dataset.ex;
+      renderExam();
+      return;
+    }
+    const exMove = e.target.closest('[data-exmove]');
+    if (exMove) {
+      const d = +exMove.dataset.exmove;
+      const r = mockRound(MOCK.no);
+      MOCK.i = Math.max(0, Math.min((r ? r.qs.length : 1) - 1, MOCK.i + d));
+      renderExam();
+      return;
+    }
+    const exJump = e.target.closest('[data-exjump]');
+    if (exJump) { MOCK.i = +exJump.dataset.exjump; renderExam(); return; }
+    const exGrade = e.target.closest('[data-exgrade]');
+    if (exGrade) { gradeExam(); return; }
+    const exRetry = e.target.closest('[data-exretry]');
+    if (exRetry) { openExam(MOCK.no, false); return; }
+    const exList = e.target.closest('[data-exlist]');
+    if (exList) { goMock(true); return; }
+
+    /* 개념 확인 문제 */
+    const chkBtn = e.target.closest('[data-chk]');
+    if (chkBtn) {
+      const hit = route.view === 'unit' ? findUnit(route.uid) : null;
+      if (!hit) return;
+      const i = +chkBtn.dataset.chk;
+      const c = (hit.unit.checks || [])[i];
+      if (!c) return;
+      if (CHK.uid !== hit.unit.id) { CHK.uid = hit.unit.id; CHK.picked = {}; }
+      if (CHK.picked[i] !== undefined) return;
+      const v = chkBtn.dataset.v;
+      CHK.picked[i] = c.ox ? ((v === 'O') === !!c.ans) : (+v === c.ans);
+      refreshChecks();
+      return;
+    }
+
+    /* 지도 이름 보이기 */
+    const mpBtn = e.target.closest('[data-mpnames]');
+    if (mpBtn) {
+      const fig = mpBtn.closest('.mp-fig');
+      if (!fig) return;
+      const on = fig.classList.toggle('show-names');
+      mpBtn.textContent = on ? '이름 숨기기' : '지도에 이름 표시';
+      return;
+    }
+
     const paneBtn = e.target.closest('[data-pane]');
     if (paneBtn) { MEMO.pane = paneBtn.dataset.pane; refreshMemo(); return; }
     const mfBtn = e.target.closest('[data-mfilter]');
@@ -1184,6 +1477,8 @@
       save(); refreshMemo(); toast('암기 기록을 초기화했어요');
       return;
     }
+    const gomock = e.target.closest('[data-gomock]');
+    if (gomock) { goMock(true); return; }
     const key = e.target.closest('[data-kx]');
     if (key) { if (e.target.closest('.k-more')) return; key.classList.toggle('open'); return; }
     const dcm = e.target.closest('[data-dc]');
@@ -1214,6 +1509,8 @@
   });
 
   $('#backBtn').addEventListener('click', () => {
+    if (route.view === 'exam') return goMock(false);
+    if (route.view === 'mock') return goHome(false);
     if (route.view === 'unit') {
       const hit = findUnit(route.uid);
       hit ? goSubject(hit.sub.id, false) : goHome(false);
@@ -1223,7 +1520,9 @@
   $('#themeBtn').addEventListener('click', cycleTheme);
   $$('#unitTabs button').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
   $$('nav.bottom button[data-nav]').forEach((b) => b.addEventListener('click', () => {
-    if (b.dataset.nav === 'home') goHome(true); else goProgress(true);
+    if (b.dataset.nav === 'home') goHome(true);
+    else if (b.dataset.nav === 'mock') goMock(true);
+    else goProgress(true);
   }));
   $('#resetBtn').addEventListener('click', () => {
     if (!confirm('학습 완료 체크와 퀴즈 기록을 모두 지울까요? (되돌릴 수 없습니다)')) return;
@@ -1231,6 +1530,8 @@
   });
   window.addEventListener('popstate', () => {
     // 해시 없는 히스토리: 간단히 홈으로 복귀 (앱 내 내비게이션 유지)
+    if (route.view === 'exam') return goMock(false);
+    if (route.view === 'mock') return goHome(false);
     if (route.view === 'unit') {
       const hit = findUnit(route.uid); if (hit) return goSubject(hit.sub.id, false);
     }
