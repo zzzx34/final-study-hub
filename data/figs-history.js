@@ -22,15 +22,15 @@
         <marker id="ar-b" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 z" fill="#2563eb"></path></marker>
         <marker id="ar-o" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L6,3 z" fill="#ea580c"></path></marker>
       </defs>
-      <path d="M162,56 L162,150" stroke="#dc2626" stroke-width="2.6" marker-end="url(#ar-r)"></path>
+      <path d="M162,54 L162,140" stroke="#dc2626" stroke-width="2.6" marker-end="url(#ar-r)"></path>
       <path d="M162,152 L162,64" stroke="#2563eb" stroke-width="2.2" stroke-dasharray="5 3" marker-end="url(#ar-b)"></path>
       <path d="M114,198 L131,180" stroke="#2563eb" stroke-width="2.6" marker-end="url(#ar-b)"></path>
       <path d="M162,4 L162,42" stroke="#ea580c" stroke-width="2.6" marker-end="url(#ar-o)"></path>
-      <text x="156" y="122" font-size="8.8" font-weight="900" fill="#dc2626" text-anchor="end" stroke="var(--card)" stroke-width="2.6" paint-order="stroke">① 북한 남침</text>
+      <text x="154" y="120" font-size="8.8" font-weight="900" fill="#dc2626" text-anchor="end" stroke="var(--card)" stroke-width="2.6" paint-order="stroke">① 북한 남침</text>
       <text x="168" y="102" font-size="8.8" font-weight="900" fill="#2563eb" text-anchor="start" stroke="var(--card)" stroke-width="2.6" paint-order="stroke">③ 북진</text>
       <text x="110" y="204" font-size="8.8" font-weight="900" fill="#2563eb" text-anchor="end" stroke="var(--card)" stroke-width="2.6" paint-order="stroke">② 인천 상륙</text>
-      <text x="168" y="26" font-size="8.8" font-weight="900" fill="#ea580c" text-anchor="start" stroke="var(--card)" stroke-width="2.6" paint-order="stroke">④ 중국군</text>
-      ${city(142, 60, '신의주', 'l')}${city(134, 90, '평양', 'l')}${city(174, 62, '흥남')}${city(140, 150, '서울')}${city(118, 160, '인천', 'l')}${city(154, 198, '대전')}${city(166, 262, '부산')}
+      <text x="168" y="32" font-size="8.8" font-weight="900" fill="#ea580c" text-anchor="start" stroke="var(--card)" stroke-width="2.6" paint-order="stroke">④ 중국군</text>
+      ${city(142, 60, '신의주', 'l')}${city(134, 90, '평양', 'l')}${city(174, 62, '흥남')}${city(146, 150, '서울', 'l')}${city(118, 160, '인천', 'l')}${city(154, 198, '대전')}${city(166, 262, '부산')}
       <text x="150" y="326" font-size="8" font-weight="800" fill="var(--muted)" text-anchor="middle">개략도 · 실제 지형과 다름</text>
     </svg></div>
     <div class="hf-cap">① 1950.6.25 남침 → ② 9.15 인천 상륙 → ③ 압록강까지 북진 → ④ 10월 중국군 개입 → 1951.1.4 후퇴 → 1953.7.27 정전</div>`
