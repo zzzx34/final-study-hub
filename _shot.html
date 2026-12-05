@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>화면 확인용</title>
+<style>
+  html,body{margin:0;padding:0;background:#e5e7eb}
+  iframe{border:0;display:block;width:390px;height:844px;background:#fff}
+</style>
+</head>
+<body>
+<iframe id="f" src="./index.html?v=20261208e" title="확인"></iframe>
+<script>
+  document.getElementById('f').addEventListener('load', function () {
+    var w = this.contentWindow, v = (location.hash || '').slice(1);
+    if (!w || !w.HUB_GO) return;
+    if (v === 'timeline') {
+      w.HUB_GO.timeline();
+      setTimeout(function () {
+        var b = w.document.querySelector('[data-tlopen]');
+        if (b) b.click();
+      }, 250);
+    } else if (v === 'exam' || v === 'answer') {
+      w.HUB_GO.mock('social', false);
+      w.HUB_GO.exam(1, false);
+      if (v === 'answer') {
+        setTimeout(function () {
+          var b = w.document.querySelector('[data-expick="0:4"]');
+          if (b) b.click();
+          var o = w.document.querySelector('.pp-omrbtn');
+          if (o) o.click();
+        }, 300);
+      }
+    }
+  });
+</script>
+</body>
+</html>
