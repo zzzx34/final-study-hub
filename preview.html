@@ -20,35 +20,5 @@
   <div><p class="cap">iPad 10.2 가로 · 1024 × 768</p><div class="ipad" style="width:1024px"><iframe src="./index.html?v=20261208f" width="1024" height="768" title="아이패드 가로 1024 미리보기"></iframe></div></div>
   <div><p class="cap">iPad Pro 11 가로 · 1180 × 820</p><div class="ipad" style="width:1180px"><iframe src="./index.html?v=20261208f" width="1180" height="820" title="아이패드 가로 1180 미리보기"></iframe></div></div>
   <div><p class="cap">iPad 세로 · 820 × 1180</p><div class="ipad" style="width:820px"><iframe src="./index.html?v=20261208f" width="820" height="1180" title="아이패드 세로 미리보기"></iframe></div></div>
-  <div><p class="cap">iPhone 15 · 연표 탭</p><div class="phone" id="phoneTimeline" style="width:390px"><iframe src="./index.html?v=20261208f" width="390" height="844" data-view="timeline" title="연표 모바일"></iframe></div></div>
-  <div><p class="cap">iPhone 15 · 모의고사 1회차</p><div class="phone" id="phoneExam" style="width:390px"><iframe src="./index.html?v=20261208f" width="390" height="844" data-view="exam" title="모의고사 모바일"></iframe></div></div>
-  <div><p class="cap">iPhone 15 · 답안 표시</p><div class="phone" id="phoneAnswer" style="width:390px"><iframe src="./index.html?v=20261208f" width="390" height="844" data-view="answer" title="답안 모바일"></iframe></div></div>
-  <script>
-    document.querySelectorAll('iframe[data-view]').forEach(function (f) {
-      f.addEventListener('load', function () {
-        var w = f.contentWindow;
-        if (!w || !w.HUB_GO) return;
-        var v = f.getAttribute('data-view');
-        if (v === 'timeline') {
-          w.HUB_GO.timeline();
-          setTimeout(function () {
-            var btn = w.document.querySelector('[data-tlopen]');
-            if (btn) btn.click();
-          }, 250);
-        } else if (v === 'exam' || v === 'answer') {
-          w.HUB_GO.mock('social', false);
-          w.HUB_GO.exam(1, false);
-          if (v === 'answer') {
-            setTimeout(function () {
-              var b = w.document.querySelector('[data-expick="0:2"]');
-              if (b) b.click();
-              var omr = w.document.querySelector('.pp-omrbtn');
-              if (omr) omr.click();
-            }, 300);
-          }
-        }
-      });
-    });
-  </script>
 </body>
 </html>
