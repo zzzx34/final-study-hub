@@ -162,6 +162,7 @@
       const el = $('#view-' + v);
       if (el) el.classList.toggle('hidden', v !== name);
     });
+    document.body.classList.toggle('exam-mode', name === 'exam');
     window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
   }
   function goHome(push) {
@@ -375,7 +376,7 @@
         <button type="button" class="tlv-h" data-tlopen="${i}" aria-expanded="false">
           <span class="tlv-date">${md === '00.00' ? esc(e.d) : md}</span>
           <span class="tlv-dot"></span>
-          <span class="tlv-t">${e.maj ? '<i class="tlv-star">★</i>' : ''}${esc(e.t)}</span>
+          <span class="tlv-t">${esc(e.t)}</span>
           <span class="tlv-c">⌄</span>
         </button>
         <div class="tlv-panel">
@@ -1842,5 +1843,5 @@
   applyTheme(state.theme || 'light');
   goHome(false);
   if (state.lastSubject && !state.lastUnit) { /* 홈 유지 */ }
-  window.HUB_GO = { home: goHome, subject: goSubject, unit: goUnit };
+  window.HUB_GO = { home: goHome, subject: goSubject, unit: goUnit, timeline: goTimeline, mock: goMock, exam: openExam };
 })();

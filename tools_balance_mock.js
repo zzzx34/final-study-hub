@@ -55,18 +55,49 @@ function normalizePts(round) {
   }
 }
 
+const COMBO = /[ㄱ-ㄹ]/;
+
+/* <보기> 조합형 선지는 실제 시험지처럼 오름차순으로 정렬한다. */
+function comboKey(o) {
+  const marks = (String(o).match(/[ㄱ-ㄹ]/g) || []);
+  return [marks.length, marks.join('')];
+}
+function comboOrders(q) {
+  const correct = q.opts[q.ans];
+  const byKey = (a, b) => {
+    const ka = comboKey(a), kb = comboKey(b);
+    return ka[1] < kb[1] ? -1 : ka[1] > kb[1] ? 1 : 0;
+  };
+  const singles = q.opts.filter((o) => comboKey(o)[0] === 1).sort(byKey);
+  const multi = q.opts.filter((o) => comboKey(o)[0] > 1).sort(byKey);
+  const a = singles.concat(multi);
+  const b = multi.concat(singles);
+  return [a, b].map((ord) => ({ ord, ans: ord.indexOf(correct) }));
+}
+
 function balance(round) {
   const qs = round.qs || [];
   const seq = targetSeq(qs.length);
+  const counts = [0, 0, 0, 0, 0];
   qs.forEach((q, i) => {
     if (!Array.isArray(q.opts) || q.opts.length !== 5) return;
-    const t = seq[i];
     if (!Number.isInteger(q.ans) || q.ans < 0 || q.ans >= 5) return;
+    const isCombo = q.opts.every((o) => /^[ㄱ-ㄹ](, ?[ㄱ-ㄹ])*$/.test(String(o).trim()));
+    if (isCombo) {
+      const cands = comboOrders(q);
+      cands.sort((x, y) => counts[x.ans] - counts[y.ans]);
+      q.opts = cands[0].ord;
+      q.ans = cands[0].ans;
+      counts[q.ans]++;
+      return;
+    }
+    const t = seq[i];
     const opts = q.opts.slice();
     const correct = opts.splice(q.ans, 1)[0];
     opts.splice(t, 0, correct);
     q.opts = opts;
     q.ans = t;
+    counts[t]++;
   });
 }
 
