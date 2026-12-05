@@ -29,7 +29,7 @@
     window.HUB_FIG['sci-neutemp'] = {
       t: '염산에 수산화 나트륨 수용액을 넣을 때의 혼합 용액 온도',
       tag: '그래프',
-      html: `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="중화 반응 온도 곡선" style="width:100%;height:auto">
+      html: `<svg viewBox="-10 0 314 180" role="img" aria-label="중화 반응 온도 곡선" style="width:100%;height:auto">
         ${grid}
         <line x1="${L}" y1="${TOP}" x2="${L}" y2="${BOT}" ${AX}/>
         <line x1="${L}" y1="${BOT}" x2="${R}" y2="${BOT}" ${AX}/>
@@ -149,13 +149,13 @@
     window.HUB_FIG['sci-energyflow'] = {
       t: '태양 에너지가 여러 형태로 전환되는 과정',
       tag: '그림',
-      html: `<svg viewBox="0 0 300 200" role="img" aria-label="태양 에너지 전환 흐름" style="width:100%;height:auto">
+      html: `<svg viewBox="0 0 340 200" role="img" aria-label="태양 에너지 전환 흐름" style="width:100%;height:auto">
         ${box(14, 82, 60, 34, '태양 에너지', '')}
         ${box(96, 26, 66, 34, '빛에너지', '')}
         ${box(96, 138, 66, 34, '열에너지', '')}
-        ${box(184, 26, 62, 34, '㉠', '')}
-        ${box(184, 106, 62, 30, '위치 에너지', '')}
-        ${box(184, 152, 62, 34, '㉡', '')}
+        ${box(184, 26, 58, 34, '㉠', '')}
+        ${box(184, 106, 58, 30, '위치 에너지', '')}
+        ${box(184, 152, 58, 34, '㉡', '')}
         <line x1="74" y1="92" x2="94" y2="52" ${LN}/>
         <polygon points="94,52 86,55 90,61" fill="var(--py-line)"/>
         <line x1="74" y1="106" x2="94" y2="146" ${LN}/>
@@ -164,12 +164,13 @@
         <polygon points="182,43 175,39 175,47" fill="var(--py-line)"/>
         <line x1="162" y1="155" x2="182" y2="121" ${LN}/>
         <polygon points="182,121 174,123 178,129" fill="var(--py-line)"/>
-        <line x1="162" y1="166" x2="182" y2="168" ${LN}/>
-        <polygon points="182,168 175,164 175,172" fill="var(--py-line)"/>
-        <path d="M246,43 L266,43 L266,160 L248,160" ${LN}/>
-        <polygon points="248,160 255,156 255,164" fill="var(--py-line)"/>
-        <text x="272" y="102" ${TS} transform="rotate(-90 272 102)">전기 에너지</text>
-        <text x="230" y="196" textAnchor="middle" ${TS} text-anchor="middle">㉢ 발전</text>
+        <line x1="242" y1="43" x2="262" y2="43" ${LN}/>
+        <line x1="242" y1="169" x2="262" y2="169" ${LN}/>
+        <line x1="262" y1="43" x2="262" y2="169" ${LN}/>
+        <line x1="262" y1="106" x2="288" y2="106" ${LN}/>
+        <polygon points="288,106 281,102 281,110" fill="var(--py-line)"/>
+        <text x="300" y="102" text-anchor="middle" ${T}>전기</text>
+        <text x="300" y="114" text-anchor="middle" ${T}>에너지</text>
       </svg>`
     };
   })();
