@@ -82,6 +82,20 @@ function balance(round) {
   qs.forEach((q, i) => {
     if (!Array.isArray(q.opts) || q.opts.length !== 5) return;
     if (!Number.isInteger(q.ans) || q.ans < 0 || q.ans >= 5) return;
+    const nums = q.opts.map((o) => { const m = String(o).match(/(\d+(?:\.\d+)?)/); return m ? parseFloat(m[1]) : null; });
+    const numeric = nums.every((n) => n !== null) && new Set(nums).size === 5;
+    if (numeric) {
+      const correct = q.opts[q.ans];
+      const sorted = q.opts.slice().sort((a, b) => {
+        const na = parseFloat(String(a).match(/(\d+(?:\.\d+)?)/)[1]);
+        const nb = parseFloat(String(b).match(/(\d+(?:\.\d+)?)/)[1]);
+        return na - nb;
+      });
+      q.opts = sorted;
+      q.ans = sorted.indexOf(correct);
+      counts[q.ans]++;
+      return;
+    }
     const isCombo = q.opts.every((o) => /^[ㄱ-ㄹ](, ?[ㄱ-ㄹ])*$/.test(String(o).trim()));
     if (isCombo) {
       const cands = comboOrders(q);
