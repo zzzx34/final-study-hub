@@ -250,7 +250,7 @@
       <div style="font-size:13px;font-weight:900;margin:4px 2px 8px">틀린 문항 ${wrong.length}</div>
       ${wrong.length ? wrong.map((w) => `<div class="gch-wrong">
         <div class="hd">${w.no}번 ${s.chk && s.chk.indexOf(w.no) >= 0 ? '<span class="chk">정답 확인 권장</span>' : ''}</div>
-        <div class="ans">내 답 ${w.mine ? MARKS[w.mine] : '—'} <span class="ok">정답 ${MARKS[w.key]}</span></div>
+        <div class="ans">내 답 ${w.mine === undefined ? '—' : MARKS[w.mine]} <span class="ok">정답 ${MARKS[w.key - 1]}</span></div>
         <div class="ex">${esc((s.exp && s.exp[w.no - 1]) || '')}</div>
         <span class="jumpp" data-pg="${pageOf(s, w.no)}">문제지에서 보기</span>
       </div>`).join('') : '<div class="gch-card" style="cursor:default">전부 맞았어요 🎉</div>'}
