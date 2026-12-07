@@ -27,7 +27,7 @@
   .gch-top h2{font-size:15px;font-weight:900;margin:0;flex:1;letter-spacing:-.02em}
   .gch-top .sub{font-size:11px;font-weight:700;opacity:.6;display:block;margin-top:2px}
   .gch-x{border:0;background:rgba(0,0,0,.05);border-radius:10px;width:34px;height:34px;font-size:16px;font-weight:900;cursor:pointer}
-  .gch-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px 120px}
+  .gch-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px 120px;width:100%;max-width:880px;margin:0 auto}
   .gch-hint{font-size:11.5px;line-height:1.55;opacity:.75;margin:0 2px 10px}
   .gch-card{background:var(--card,#fff);border-radius:16px;padding:14px;margin-bottom:10px;box-shadow:0 1px 2px rgba(0,0,0,.05);cursor:pointer;border:1px solid rgba(0,0,0,.04)}
   .gch-card .row1{display:flex;align-items:center;gap:10px}
