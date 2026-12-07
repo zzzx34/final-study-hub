@@ -283,7 +283,7 @@
   function mountHomeCard() {
     const home = document.getElementById('view-home');
     if (!home || document.getElementById('gchHomeCard')) return;
-    const anchor = home.querySelector('.subject-grid') || home.querySelector('.section-title');
+    const anchor = home.querySelector('.section-title') || home.querySelector('.subject-grid');
     const wrap = document.createElement('div');
     wrap.id = 'gchHomeCard';
     wrap.innerHTML = `<div class="section-title"><h2>기출 문제지</h2><span>8과목 · 실제 시험지</span></div>
