@@ -170,7 +170,7 @@
     body.scrollTop = 0;
     body.innerHTML = `
       <div class="gch-paper">
-        ${s.pages.map((p, i) => `<div class="pg" id="gchp${i}"><span class="pgno">${i + 1}/${s.pages.length}</span><img loading="lazy" src="gichul/${s.dir}-${p}.jpg" alt="${esc(s.name)} ${i + 1}쪽"></div>`).join('')}
+        ${s.pages.map((p, i) => `<div class="pg" id="gchp${i}"><span class="pgno">${i + 1}/${s.pages.length}</span><img loading="lazy" src="gichul/${s.dir}-${p}.jpg?v=20261211e" alt="${esc(s.name)} ${i + 1}쪽"></div>`).join('')}
       </div>
       <div class="gch-btns">
         <button type="button" class="gch-btn" id="gchToList">과목 목록</button>
