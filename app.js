@@ -163,6 +163,7 @@
       if (el) el.classList.toggle('hidden', v !== name);
     });
     document.body.classList.toggle('exam-mode', name === 'exam');
+    if (name !== 'exam' && window.HUB_INK) window.HUB_INK.detach();
     window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
   }
   function goHome(push) {
@@ -1369,7 +1370,7 @@
     const r = mockRound(MOCK.no);
     const box = $('#examBody');
     if (!r || !box) return;
-    if (MOCK.done) return renderExamResult(r);
+    if (MOCK.done) { if (window.HUB_INK) window.HUB_INK.detach(); return renderExamResult(r); }
     const meta = mockMeta();
     const answered = Object.keys(MOCK.answers).length;
     const pts = examPts(r);
@@ -1387,7 +1388,7 @@
             <tr><th>범위</th><td colspan="3">${esc(meta.name)} ${esc(scope)}</td></tr>
           </tbody>
         </table>
-        <div class="pp-dir">※ 답안은 각 문항의 <b>①~⑤</b>를 눌러 표시합니다. 배점은 문항 끝 [ ] 안에 적혀 있습니다. 아래 <b>답안</b>을 눌러 문항으로 바로 이동할 수 있습니다.</div>
+        <div class="pp-dir">※ 답안은 각 문항의 <b>①~⑤</b>를 눌러 표시합니다. 배점은 문항 끝 [ ] 안에 적혀 있습니다. 아래 <b>답안</b>을 눌러 문항으로 바로 이동할 수 있습니다. <b>✏️ 필기</b>를 켜면 문제지 위에 연필로 직접 쓸 수 있습니다.</div>
       </div>
       <div class="pp-body">${r.qs.map((q, i) => pqHTML(q, i)).join('')}</div>
       <div class="pp-foot">— 끝 —</div>
@@ -1398,6 +1399,15 @@
       <div class="pp-prog"><i id="ppProg" style="width:${(answered / r.qs.length * 100).toFixed(1)}%"></i></div>
       <button type="button" class="btn btn-primary pp-grade" data-exgrade>채점하기</button>
     </div>`;
+    /* ✏️ 문항마다 손글씨 캔버스 (정규화 좌표로 저장 → 화면 크기·회전에 그대로 따라감) */
+    if (window.HUB_INK) {
+      const inkKey = 'mock:' + MOCK_SID + ':' + MOCK.no;
+      window.HUB_INK.attach({
+        host: 'exam',
+        bar: $('.pp-bar', box),
+        surfaces: $$('.paper .pq', box).map((el, i) => ({ el, key: inkKey + ':q' + i }))
+      });
+    }
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
   function syncExamBar() {
@@ -1449,6 +1459,7 @@
   function renderExamResult(r) {
     const box = $('#examBody');
     if (!box) return;
+    if (window.HUB_INK) window.HUB_INK.detach();
     const byUnit = {};
     let correct = 0;
     r.qs.forEach((q, i) => {

@@ -1405,3 +1405,75 @@ nav.bottom { grid-template-columns: repeat(5, 1fr); }
 .gch-more summary { font-size: 10px; font-weight: 900; color: var(--accent-text); cursor: pointer; }
 .gch-more ul { margin: 6px 0 0; padding-left: 15px; display: grid; gap: 3px; }
 .gch-more li { font-size: 10px; line-height: 1.5; color: var(--sub); }
+
+/* ================= ✏️ 문제지 필기 (모의고사·기출) ================= */
+.ink-host { position: relative; }
+.ink-canvas {
+  position: absolute; inset: 0; display: block;
+  width: 100%; height: 100%;
+  z-index: 2; pointer-events: none; touch-action: none;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+body.ink-active .ink-canvas { pointer-events: auto; cursor: crosshair; }
+body.ink-active .ink-host { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* 필기 중에는 답안 버튼·쪽번호가 캔버스 위에 남는다 */
+body.ink-active .gch-paper .pgno { z-index: 4; }
+
+.ink-toggle {
+  flex: 0 0 auto; display: grid; gap: 1px; justify-items: center;
+  border: 1px solid var(--border); background: var(--card); color: var(--text);
+  border-radius: 9px; padding: 4px 8px; font: inherit;
+  font-family: "Pretendard Variable", sans-serif; font-size: 9.5px; font-weight: 900;
+  line-height: 1.1; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.ink-toggle i { font-style: normal; font-size: 14px; line-height: 1; }
+.ink-toggle.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+.ink-tools {
+  position: fixed; left: 0; right: 0; z-index: 70;
+  bottom: calc(var(--nav-h, 56px) + env(safe-area-inset-bottom, 0px) + 58px);
+  display: none; justify-content: center; padding: 0 8px; pointer-events: none;
+}
+.ink-tools.on { display: flex; }
+.ink-tools.gch { bottom: calc(env(safe-area-inset-bottom, 0px) + 66px); z-index: 9110; }
+.ink-card {
+  pointer-events: auto; width: 100%; max-width: 560px;
+  background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, .2); padding: 6px 7px 8px;
+}
+.ink-h { display: flex; align-items: center; gap: 7px; padding: 1px 3px 5px; }
+.ink-h b { font-size: 11px; font-weight: 900; letter-spacing: -.02em; }
+.ink-hint {
+  flex: 1 1 auto; min-width: 0; font-size: 9.5px; font-weight: 700; color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ink-done {
+  flex: 0 0 auto; border: 0; border-radius: 8px; padding: 4px 10px;
+  background: var(--accent); color: #fff; font: inherit; font-size: 10.5px; font-weight: 900; cursor: pointer;
+}
+.ink-row { display: flex; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.ink-row::-webkit-scrollbar { display: none; }
+.ink-tb {
+  flex: 0 0 auto; display: grid; gap: 1px; justify-items: center; min-width: 44px;
+  border: 1px solid transparent; background: var(--tile); color: var(--sub);
+  border-radius: 11px; padding: 5px 4px; font: inherit;
+  font-family: "Pretendard Variable", sans-serif; font-size: 8.5px; font-weight: 900;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.ink-tb i { font-style: normal; font-size: 15px; line-height: 1.1; }
+.ink-tb.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-text); }
+.ink-div { flex: 0 0 auto; width: 1px; height: 26px; background: var(--border); margin: 0 3px; }
+.ink-sw {
+  flex: 0 0 auto; width: 22px; height: 22px; border-radius: 999px; padding: 0; cursor: pointer;
+  border: 2px solid var(--card); box-shadow: 0 0 0 1px var(--border); -webkit-tap-highlight-color: transparent;
+}
+.ink-sw.on { box-shadow: 0 0 0 2px var(--accent); }
+.ink-sw.sw-k { background: #111827; }
+.ink-sw.sw-b { background: #1d4ed8; }
+.ink-sw.sw-r { background: #dc2626; }
+.ink-tools:not(.penonly) .ink-sw { opacity: .4; }
+html[data-theme="dark"] .ink-sw.sw-k { background: #e9eefb; }
+@media (max-width: 380px) {
+  .ink-tb { min-width: 40px; font-size: 8px; }
+  .ink-sw { width: 20px; height: 20px; }
+}

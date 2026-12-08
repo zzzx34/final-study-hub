@@ -121,6 +121,7 @@
     if (bar) bar.classList.remove('on');
     const sheet = document.getElementById('gchSheet');
     if (sheet) sheet.classList.remove('on');
+    if (window.HUB_INK) window.HUB_INK.detach();
   }
   window.openGichul = open;
 
@@ -132,6 +133,7 @@
   /* ---------- list ---------- */
   function renderList() {
     cur = { view: 'list' };
+    if (window.HUB_INK) window.HUB_INK.detach();
     title('2025년 2학기 2차 기출', '실제 문제지 그대로 풀고 OMR로 채점');
     document.getElementById('gchBar').classList.remove('on');
     const body = document.getElementById('gchBody');
@@ -180,6 +182,14 @@
     document.getElementById('gchBar').classList.add('on');
     document.getElementById('gchToList').onclick = renderList;
     document.getElementById('gchToGrade').onclick = doGrade;
+    /* ✏️ 문제지 쪽마다 손글씨 캔버스 */
+    if (window.HUB_INK) {
+      window.HUB_INK.attach({
+        host: 'gch',
+        bar: document.getElementById('gchBar'),
+        surfaces: Array.prototype.map.call(body.querySelectorAll('.gch-paper .pg'), (el, i) => ({ el, key: 'gichul:' + sid + ':p' + i }))
+      });
+    }
     syncBar();
   }
 
@@ -236,6 +246,7 @@
 
   function renderResult(s, correct, score, wrong) {
     cur = { sid: s.id, view: 'result' };
+    if (window.HUB_INK) window.HUB_INK.detach();
     document.getElementById('gchSheet').classList.remove('on');
     document.getElementById('gchBar').classList.remove('on');
     title(s.name + ' 채점 결과', `${correct}/${s.count}문항 정답`);
