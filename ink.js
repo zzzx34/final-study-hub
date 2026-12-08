@@ -119,7 +119,8 @@
     var r = el.getBoundingClientRect();
     var w = Math.max(1, Math.round(r.width));
     var h = Math.max(1, Math.round(r.height));
-    var dpr = Math.min(3, window.devicePixelRatio || 1);
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (w * h > 400000) dpr = Math.min(dpr, 1.5); // 기출 스캔처럼 큰 캔버스는 메모리 절약
     if (w * h * dpr * dpr > MAX_AREA) dpr = Math.max(1, Math.sqrt(MAX_AREA / (w * h)));
     dpr = Math.round(dpr * 100) / 100;
     if (s.w === w && s.h === h && s.dpr === dpr) return;
