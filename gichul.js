@@ -233,7 +233,7 @@
     let correct = 0;
     const wrong = [];
     for (let i = 1; i <= s.count; i++) {
-      if (answers[i] === s.ans[i - 1]) correct++;
+      if (answers[i] === s.ans[i - 1] - 1) correct++;
       else wrong.push({ no: i, mine: answers[i], key: s.ans[i - 1] });
     }
     const score = Math.round((correct / s.count) * 100);
